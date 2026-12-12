@@ -3,89 +3,106 @@
 public class ConfirmRegistrationEmailHandlerTest
 {
     private readonly Mock<IUserRepository> _userRepositoryMock;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ConfirmRegistrationEmailHandler _handler;
-    private readonly ConfirmRegistrationEmailCommand _request;
-    private readonly User _user;
-
-    Guid UserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-    private IStringLocalizer<SharedResource> _localizer;
 
     public ConfirmRegistrationEmailHandlerTest()
     {
-        _userRepositoryMock = new();
-
+        _userRepositoryMock = new Mock<IUserRepository>();
         _localizer = StringLocalizerFactory.Create();
-
         _handler = new ConfirmRegistrationEmailHandler(_userRepositoryMock.Object, _localizer);
-        _request = new ConfirmRegistrationEmailCommand("email@email.com", "1234567890");
-        _user = new User(UserId, "firstName", "lastName", "email@email.com");
     }
 
     [Fact]
-    public async Task Should_ConfirmEmailCorrectly()
+    public async Task Given_ValidTokenForUnverifiedUser_When_HandlerExecuted_Then_ConfirmsEmailAndUpdatesUser()
     {
-        _user.SetVerificationToken("1234567890");
-        
-        _userRepositoryMock.Setup(x => x.GetActiveByEmailAsync(_request.Email))
-            .ReturnsAsync(_user);
-        
-        await _handler.Handle(_request, CancellationToken.None);
+        var user = UserMother.WithVerificationToken("valid-token");
+        var command = ConfirmRegistrationEmailCommandMother.Valid(email: user.Email.Value, token: "valid-token");
 
-        _userRepositoryMock.Verify(x => x.UpdateAsync(_user), Times.Once);
+        SetupUserFound(user);
+
+        await _handler.Handle(command, CancellationToken.None);
+
+        VerifyUserFound(user.Email.Value);
+        VerifyUserUpdated(user);
+        user.VerifiedAt.Should().NotBeNull(because: "verified date should be set");
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_When_TokensDoNotMatch(string culture)
+    public async Task Given_InvalidToken_When_HandlerExecuted_Then_ThrowsInvalidTokenException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.InvalidToken];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.InvalidToken);
+        var handler = new ConfirmRegistrationEmailHandler(_userRepositoryMock.Object, localizer);
 
-        _user.SetVerificationToken("123456789");
-        _userRepositoryMock.Setup(x => x.GetActiveByEmailAsync(_request.Email))
-            .ReturnsAsync(_user);
+        var user = UserMother.WithVerificationToken("different-token");
+        var command = ConfirmRegistrationEmailCommandMother.Valid(email: user.Email.Value, token: "wrong-token");
 
-        var exception = await Assert.ThrowsAsync<InvalidTokenException>(
-            () => _handler.Handle(_request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _userRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<User>()), Times.Never());
+        SetupUserFound(user);
+
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<InvalidTokenException>(because: "invalid token should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyUserNotUpdated();
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_When_UserWasNotFound(string culture)
+    public async Task Given_NonExistingUser_When_HandlerExecuted_Then_ThrowsUserNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.UserNotFound];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.UserNotFound);
+        var handler = new ConfirmRegistrationEmailHandler(_userRepositoryMock.Object, localizer);
 
-        _userRepositoryMock.Setup(x => x.GetActiveByEmailAsync(_request.Email))
-            .Returns(Task.FromResult<User>(null));
+        var command = ConfirmRegistrationEmailCommandMother.Valid();
 
-        var exception = await Assert.ThrowsAsync<UserNotFoundException>(
-            () => _handler.Handle(_request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _userRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<User>()), Times.Never());
+        SetupUserNotFound(command.Email);
+
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<UserNotFoundException>(because: "non-existing user should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyUserNotUpdated();
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_When_EmailWasVerifiedAgain(string culture)
+    public async Task Given_AlreadyVerifiedUser_When_HandlerExecuted_Then_ThrowsEmailWasAlreadyConfirmedException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.EmailWasAlreadyConfirmed];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.EmailWasAlreadyConfirmed);
+        var handler = new ConfirmRegistrationEmailHandler(_userRepositoryMock.Object, localizer);
 
-        _user.SetVerificationToken("1234567890");
-        _user.SetVerificationDate(DateTime.UtcNow);
-        _userRepositoryMock.Setup(x => x.GetActiveByEmailAsync(_request.Email))
-            .ReturnsAsync(_user);
+        var user = UserMother.WithVerifiedEmail();
+        user.SetVerificationToken("valid-token");
+        var command = ConfirmRegistrationEmailCommandMother.Valid(email: user.Email.Value, token: "valid-token");
 
-        var exception = await Assert.ThrowsAsync<EmailWasAlreadyConfirmedException>(
-            () => _handler.Handle(_request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _userRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<User>()), Times.Never());
+        SetupUserFound(user);
+
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<EmailWasAlreadyConfirmedException>(because: "already verified user should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyUserNotUpdated();
     }
+
+    private void SetupUserFound(User user) =>
+        _userRepositoryMock.Setup(x => x.GetActiveByEmailAsync(user.Email.Value)).ReturnsAsync(user);
+
+    private void SetupUserNotFound(string email) =>
+        _userRepositoryMock.Setup(x => x.GetActiveByEmailAsync(email)).ReturnsAsync((User?)null);
+
+    private void VerifyUserFound(string email) =>
+        _userRepositoryMock.Verify(x => x.GetActiveByEmailAsync(email), Times.Once);
+
+    private void VerifyUserUpdated(User user) =>
+        _userRepositoryMock.Verify(x => x.UpdateAsync(user), Times.Once);
+
+    private void VerifyUserNotUpdated() =>
+        _userRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<User>()), Times.Never);
 }

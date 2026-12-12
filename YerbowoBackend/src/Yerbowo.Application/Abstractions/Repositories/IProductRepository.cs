@@ -13,4 +13,6 @@ public interface IProductRepository : IDbEntityRepository<Product>
     Task<PagedList<Product>> BrowseAsync(int pageNumber, int pageSize, string category, string subcategory);
 
     Task<IEnumerable<Product>> BrowseRandomAsync(int quantity);
+
+    Task<IEnumerable<Product>> GetByIdsAsync(IEnumerable<Guid> ids);
 }

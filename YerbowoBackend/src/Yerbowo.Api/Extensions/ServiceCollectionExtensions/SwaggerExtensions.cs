@@ -8,27 +8,21 @@ public static class SwaggerExtensions
         {
             c.SwaggerDoc("v1", new OpenApiInfo { Title = "Yerbowo API", Version = "v1" });
 
-            var jwtSecurityScheme = new OpenApiSecurityScheme
+            var schemeName = JwtBearerDefaults.AuthenticationScheme;
+
+            c.AddSecurityDefinition(schemeName, new OpenApiSecurityScheme
             {
                 BearerFormat = "JWT",
                 Name = "JWT Authentication",
                 In = ParameterLocation.Header,
                 Type = SecuritySchemeType.Http,
-                Scheme = JwtBearerDefaults.AuthenticationScheme,
-                Description = "Put **_ONLY_** your JWT Bearer token on textbox below!",
+                Scheme = schemeName,
+                Description = "Put **_ONLY_** your JWT Bearer token on textbox below!"
+            });
 
-                Reference = new OpenApiReference
-                {
-                    Id = JwtBearerDefaults.AuthenticationScheme,
-                    Type = ReferenceType.SecurityScheme
-                }
-            };
-
-            c.AddSecurityDefinition(jwtSecurityScheme.Reference.Id, jwtSecurityScheme);
-
-            c.AddSecurityRequirement(new OpenApiSecurityRequirement
+            c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
-                { jwtSecurityScheme, Array.Empty<string>() }
+                [new OpenApiSecuritySchemeReference(schemeName, document)] = []
             });
         });
     }

@@ -10,11 +10,12 @@ public class Startup(IConfiguration Configuration)
         services.AddHostOptions();
         services.AddApplicationServices();
         services.AddInfrastructureServices(Configuration);
-        services.AddAuthorization();
+        services.AddAuthorizationOptions();
         services.AddCors();
         services.AddLocalization();
         services.AddSessionOptions();
         services.AddResponseCaching();
+        services.AddHstsOptions();
         services.AddHttpContextAccessor();
     }
 

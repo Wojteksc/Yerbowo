@@ -6,7 +6,7 @@ public class NewsletterRepository : DbEntityRepository<Newsletter>, INewsletterR
     {
     }
 
-    public async Task<Newsletter> GetAsync(string email)
+    public async Task<Newsletter> GetAsync(Email email)
     {
         return await _entitiesNotRemoved.SingleOrDefaultAsync(x => x.Email == email);
     }

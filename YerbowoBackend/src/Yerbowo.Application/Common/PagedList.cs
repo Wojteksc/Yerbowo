@@ -17,6 +17,11 @@ public class PagedList<T> : List<T>
 		AddRange(items);
 	}
 
+	public static PagedList<T> Create(List<T> items, int count, int pageNumber, int pageSize)
+	{
+		return new PagedList<T>(items, count, pageNumber, pageSize);
+	}
+
 	public static async Task<PagedList<T>> CreateAsync(IQueryable<T> source, int pageNumber, int pageSize)
 	{
 		var count = await source.CountAsync();

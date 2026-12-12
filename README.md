@@ -1,7 +1,7 @@
 # Yerbowo
 
 ## Overview
-Yerbowo is an online store for Yerba-mate, teas, herbs, and accessories. The platform features a modern Angular frontend and a robust .NET 8 backend, delivering a seamless e-commerce experience.
+Yerbowo is an online store for Yerba-mate, teas, herbs, and accessories. The platform features a modern Angular frontend and a robust **.NET 11** backend, delivering a seamless e-commerce experience.
 
 ---
 
@@ -13,8 +13,9 @@ Yerbowo is an online store for Yerba-mate, teas, herbs, and accessories. The pla
 - Node.js 20, npm
 
 **Backend:**
-- .NET 8 (ASP.NET Core)
+- **.NET 11** (ASP.NET Core)
 - C#, Serilog, NWebsec, Azure Key Vault integration
+- Centralized NuGet package versions (`Directory.Packages.props`)
 - SQL Server 2019 (Docker container)
 
 **DevOps & CI/CD:**
@@ -30,21 +31,30 @@ Yerbowo is an online store for Yerba-mate, teas, herbs, and accessories. The pla
 Yerbowo/
 ├─ YerbowoBackend/
 │  ├─ src/
-│  │  ├─ Yerbowo.Api/           # API endpoints, controllers
-│  │  ├─ Yerbowo.Application/   # Orchestrates use cases, CQRS pattern etc.
-│  │  ├─ Yerbowo.Domain/        # Domain entities, domain events, aggregates etc.
-│  │  └─ Yerbowo.Infrastructure/# Data access, external services
-│  └─ tests/
-│     ├─ Yerbowo.Unit.Tests/        # Unit tests (xUnit, Moq, FluentAssertions)
-│     └─ Yerbowo.Integration.Tests/ # Integration tests (API/WebApplicationFactory)
+│  │  ├─ Yerbowo.Api/            # API endpoints, controllers
+│  │  ├─ Yerbowo.Application/    # Use cases, CQRS handlers
+│  │  ├─ Yerbowo.Domain/         # Domain entities, domain events, aggregates
+│  │  └─ Yerbowo.Infrastructure/ # Data access, external services, background jobs
+│  ├─ tests/
+│  │  ├─ Yerbowo.Unit.Tests/         # Unit tests (xUnit, Moq, FluentAssertions)
+│  │  ├─ Yerbowo.Integration.Tests/  # API and background-job tests (Testcontainers)
+│  │  └─ Yerbowo.Architecture.Tests/ # Layer dependency tests (NetArchTest)
+│  ├─ Directory.Build.props      # Shared TargetFramework (net11.0)
+│  ├─ Directory.Packages.props   # Centralized NuGet package versions
+│  ├─ YerbowoBackend.sln
+│  └─ Dockerfile
 ├─ YerbowoFrontend/
 │  ├─ src/app/                   # Angular modules & components
 │  └─ e2e/                       # End-to-end tests
+├─ pipelines/
+│  ├─ ci/
+│  ├─ cd/
+│  └─ templates/
 ├─ docker-compose.yml
-├─ Dockerfile
-├─ env.template                  # Environment variables template
-├─ ci-build.yml                  # CI pipeline
-├─ cd-deploy.yml                 # CD pipeline
+├─ build-docker.ps1
+├─ run-docker-compose.ps1
+├─ .env.template                 # Environment variables template
+└─ README.md
 ```
 
 ---
@@ -54,11 +64,11 @@ Yerbowo/
 ### Prerequisites
 - Docker & Docker Compose
 - Node.js & Angular CLI
-- .NET 8 SDK
+- **.NET 11 SDK**
 - Optional: Azure subscription for deployment
 
 ### Environment Variables
-Create `.env` from `env.template`:
+Create `.env` from `.env.template`:
 
 ```env
 ASPNETCORE_ENVIRONMENT=
@@ -76,17 +86,19 @@ AZURE_TENANT_ID=
 Start backend, frontend, and database in containers:
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 - Frontend: `http://localhost:8888`
-- SQL Server: `localhost:1433`
+- SQL Server (2019): `localhost:1433`
 
 Stop containers:
 
 ```bash
-docker-compose down
+docker compose down
 ```
+
+> **Note**: Integration tests use **Testcontainers** with SQL Server 2022 — they spin up their own container and don't require the docker-compose database.
 
 ### Frontend (Manual)
 ```bash
@@ -98,42 +110,52 @@ ng serve --ssl
 ### Backend (Manual)
 ```bash
 cd YerbowoBackend
-dotnet restore
-dotnet build
-dotnet run
+dotnet restore YerbowoBackend.sln
+dotnet build YerbowoBackend.sln
+dotnet run --project src/Yerbowo.Api/Yerbowo.Api.csproj --launch-profile "Run (dev)"
 ```
+
+The `Run (dev)` profile exposes the API at `http://localhost:5000`.
 
 ---
 
 ## Testing
 
 ### Backend
-Run unit & integration tests:
+Run unit, integration, and architecture tests:
 
 ```bash
-dotnet test Yerbowo.Unit.Tests/Yerbowo.Unit.Tests.csproj
-dotnet test Yerbowo.Integration.Tests/Yerbowo.Integration.Tests.csproj
+dotnet test YerbowoBackend/tests/Yerbowo.Unit.Tests/Yerbowo.Unit.Tests.csproj
+dotnet test YerbowoBackend/tests/Yerbowo.Integration.Tests/Yerbowo.Integration.Tests.csproj
+dotnet test YerbowoBackend/tests/Yerbowo.Architecture.Tests/Yerbowo.Architecture.Tests.csproj
 ```
+
+> **Integration tests** use **Testcontainers** (SQL Server 2022) — they spin up a throwaway container automatically. Docker Engine / Docker Desktop must be running. Local `DEBUG` runs use the `Development` environment and do not require Azure Key Vault; the `Test`/CI configuration may load `.env` or Key Vault settings.
 
 ### Frontend
-Run Angular tests:
+Run Angular unit tests in headless mode and the existing E2E suite:
 
 ```bash
-ng test
-ng e2e
+cd YerbowoFrontend
+npm run test-headless
+npm run e2e
 ```
+
+### Security: Request Ownership
+
+User-scoped API endpoints derive the caller identity from the JWT or route, not from the request body. Server-populated ownership fields such as `RequestingUserId` are marked with `[JsonIgnore]`, so values sent by a client cannot override them. Cross-user access and body-injection attempts are covered by integration tests.
 
 ---
 
 ## CI/CD Pipelines (Azure DevOps)
 
-- **CI Pipeline (`ci-build.yml`)**: Builds frontend & backend, runs tests, generates coverage reports.
-- **CD Pipeline (`cd-deploy.yml`)**: Deploys to Azure Web App or Azure Container App.
-- Artifacts from CI are combined using `combine-artifacts.yml` (Angular build copied into backend wwwroot).
+- **CI Pipeline (`pipelines/ci/ci-build.yml`)**: Builds frontend & backend, runs tests, generates coverage reports.
+- **CD Pipeline (`pipelines/cd/cd-deploy.yml`)**: Deploys to Azure Web App or Azure Container App.
+- Artifacts from CI are combined using a template from `pipelines/templates` (Angular build copied into backend wwwroot).
 
 **Key features:**
 - Automated backend & frontend build
-- Unit, integration, and e2e tests
+- Unit, integration, architecture, and e2e tests
 - Code coverage reports
 - Deployment to Azure
 
@@ -141,12 +163,22 @@ ng e2e
 
 ## Docker Build (Multi-stage)
 
-Dockerfile performs:
+`YerbowoBackend/Dockerfile` performs:
 
 1. Angular production build
 2. .NET backend restore, build, publish
 3. Runtime image with Angular assets in `wwwroot`
    - Exposes port 80 for ASP.NET Core
+
+The Docker build context must be the repository root, because the Dockerfile copies both `YerbowoFrontend` and `YerbowoBackend/src`. It also copies `Directory.Build.props` and `Directory.Packages.props` before restoring packages so the shared target framework and centralized versions remain available in the image build.
+
+```bash
+docker build -t wojtuchny/yerbowo-app:latest -f YerbowoBackend/Dockerfile .
+```
+
+Alternatively, run `.\build-docker.ps1` from the repository root.
+
+> **Note**: The backend Dockerfile uses .NET 11 SDK/runtime base images aligned with the projects' `net11.0` target framework.
 
 ---
 

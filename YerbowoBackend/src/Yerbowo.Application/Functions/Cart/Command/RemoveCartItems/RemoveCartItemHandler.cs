@@ -2,7 +2,7 @@
 
 public class RemoveCartItemHandler(
     IHttpContextAccessor httpContextAccessor,
-    IMapper mapper,
+    IProductRepository productRepository,
     IStringLocalizer<SharedResource> localizer) : ICommandHandler<RemoveCartItemCommand, CartDto>
 {
     private readonly ISession _session = httpContextAccessor.HttpContext.Session;
@@ -16,6 +16,8 @@ public class RemoveCartItemHandler(
         products.Remove(product);
         _session.SetObjectAsJson(SessionKeys.CartSession, products);
 
-        return await Task.FromResult(mapper.Map<CartDto>(products));
+        var productIds = products.Select(i => i.Product.Id).Distinct().ToList();
+        var productsDict = (await productRepository.GetByIdsAsync(productIds)).ToDictionary(p => p.Id);
+        return products.ToDto(productsDict);
     }
 }

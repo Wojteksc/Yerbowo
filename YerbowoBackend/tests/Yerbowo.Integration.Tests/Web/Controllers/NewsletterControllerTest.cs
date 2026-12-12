@@ -1,161 +1,286 @@
 ﻿namespace Yerbowo.Integration.Tests.Web.Controllers;
 
-public class NewsletterControllerTest(WebApplicationFactory<Startup> factory) : ApiTestBase(factory)
+[Collection(IntegrationTestCollection.Name)]
+public class NewsletterControllerTest(IntegrationTestFixture fixture) : ApiTestBase(fixture)
 {
     [Fact]
     public async Task SavingChanges_Should_Insert_Outbox_Message_For_Domain_Event()
     {
         string email = $"outbox-{Guid.NewGuid()}@test.com";
 
-        var command = new InviteNewsletterCommand
-        {
-            Email = email
-        };
+        await InviteNewsletterAsync(email);
 
-        await _httpClient.PostAsync(
-            "api/newsletter/invite",
-            command);
+        var outboxMessages = await GetOutboxMessagesAsync();
 
-        await using var scope = _scope.CreateAsyncScope();
+        outboxMessages.Should().ContainSingle();
 
-        var context = scope.ServiceProvider
-            .GetRequiredService<YerbowoContext>();
+        var outboxMessage = outboxMessages.Single();
 
-        var outboxMessages = await context.OutboxMessages
-            .ToListAsync();
-
-        outboxMessages.Should().HaveCount(1);
-
-        outboxMessages.Single().Type
-            .Should().Be(nameof(NewsletterInvitedDomainEvent));
+        outboxMessage.Type.Should().Be(nameof(NewsletterInvitedDomainEvent));
+        outboxMessage.ProccessedAt.Should().BeNull();
+        outboxMessage.Content.Should().Contain(email);
     }
 
-[Fact]
-public async Task Invite_Should_Refresh_Verification_Token_When_Newsletter_Already_Exists()
-{
-    string email = $"invite-existing-{Guid.NewGuid()}@test.com";
+    [Fact]
+    public async Task Invite_Should_Refresh_Verification_Token_When_Newsletter_Already_Exists()
+    {
+        string email = $"invite-existing-{Guid.NewGuid()}@test.com";
 
-    await InviteNewsletterScenario(email);
+        await InviteNewsletterAsync(email);
 
-    await using var scope = _scope.CreateAsyncScope();
+        string firstToken = (await GetNewsletterAsync(email)).VerificationToken;
 
-    var dbContext = scope.ServiceProvider
-        .GetRequiredService<YerbowoContext>();
+        await InviteNewsletterAsync(email);
 
-    string firstToken = (await dbContext.Newsletters
-        .SingleAsync(x => x.Email == email))
-        .VerificationToken;
+        string secondToken = (await GetNewsletterAsync(email)).VerificationToken;
 
-    await InviteNewsletterScenario(email);
+        secondToken.Should().NotBe(firstToken);
+        (await GetOutboxMessagesAsync()).Should().HaveCount(2);
+    }
 
-    dbContext.ChangeTracker.Clear();
+    [Fact]
+    public async Task Subscribe_WithInvalidToken_Should_ReturnBadRequest()
+    {
+        string email = $"invalid-token-{Guid.NewGuid()}@test.com";
 
-    string secondToken = (await dbContext.Newsletters
-        .SingleAsync(x => x.Email == email))
-        .VerificationToken;
+        await InviteNewsletterAsync(email);
 
-    secondToken.Should().NotBe(firstToken);
-}
+        var newsletter = await GetNewsletterAsync(email);
+
+        var command = new SubscribeNewsletterCommand(newsletter.Email, "invalid-token");
+
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/newsletter/subscribe",
+            command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("invalid_token");
+        (await IsNewsletterSubscribedAsync(email)).Should().BeFalse();
+    }
 
     [Fact]
     public async Task Resubscribe_Should_Work()
     {
-        string email = "newsletter@testemail.com";
+        string email = $"newsletter-{Guid.NewGuid()}@testemail.com";
 
-        await ReSubscribeScenario(email);
-        var outboxMessagesFirstScnenario = await GetOutboxMessages();
-        outboxMessagesFirstScnenario.Should().HaveCount(2);
-        outboxMessagesFirstScnenario.Select(o => o.ProccessedAt).Should().NotBeNull();
+        await RunNewsletterLifecycleAsync(email);
+        await ProcessOutboxMessagesAsync();
 
-        await ReSubscribeScenario(email);
-        var outboxMessagesSecondScenario = await GetOutboxMessages();
-        outboxMessagesSecondScenario.Should().HaveCount(4);
-        outboxMessagesFirstScnenario.Select(o => o.ProccessedAt).Should().NotBeNull();
+        var firstOutboxMessages = await GetOutboxMessagesAsync();
+
+        firstOutboxMessages.Should().HaveCount(2);
+        firstOutboxMessages.Should().OnlyContain(message => message.ProccessedAt != null);
+        EmailClient.SentEmails.Should().HaveCount(2);
+        EmailClient.SentEmails.Should().OnlyContain(message => message.ToEmail == email);
+        EmailClient.SentEmails.Select(message => message.TemplateId)
+            .Should().BeEquivalentTo(new[]
+            {
+                "test-newsletter-invitation",
+                "test-newsletter-coupon"
+            });
+
+        await RunNewsletterLifecycleAsync(email);
+        await ProcessOutboxMessagesAsync();
+
+        var secondOutboxMessages = await GetOutboxMessagesAsync();
+
+        secondOutboxMessages.Should().HaveCount(4);
+        secondOutboxMessages.Should().OnlyContain(message => message.ProccessedAt != null);
+        EmailClient.SentEmails.Should().HaveCount(4);
+        EmailClient.SentEmails.Should().OnlyContain(message => message.ToEmail == email);
     }
 
-    private async Task ReSubscribeScenario(string email)
+    [Fact]
+    public async Task Invite_WhenAlreadySubscribed_Should_ReturnBadRequest()
     {
-        await InviteNewsletterScenario(email);
+        string email = $"already-subscribed-{Guid.NewGuid()}@test.com";
 
-        var newsletter = await GetNewsletter(email);
+        await InviteNewsletterAsync(email);
 
-        await SubscribeNewsletterScenario(newsletter);
+        var newsletter = await GetNewsletterAsync(email);
 
-        (await IsNewsletterSubsribed(email)).Should().BeTrue();
+        await SubscribeNewsletterAsync(newsletter);
 
-        await UnsubscribeNewsletterScenario(newsletter);
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/newsletter/invite",
+            new InviteNewsletterCommand { Email = email });
 
-        (await IsNewsletterSubsribed(email)).Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        await ExecuteOutboxMessagesJob(cancelAfter: TimeSpan.FromSeconds(5));
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("email_is_already_subscribed_to_newsletter");
     }
 
-    private async Task ExecuteOutboxMessagesJob(TimeSpan cancelAfter)
+    [Fact]
+    public async Task Subscribe_WhenAlreadySubscribed_Should_ReturnBadRequest()
     {
-        await using var scope = _scope.CreateAsyncScope();
-        var loggerService = scope.ServiceProvider.GetRequiredService<ILogger<OutboxMessagesJob>>();
-        var interfaceConverterJsonOptions = scope.ServiceProvider.GetRequiredService<IInterfaceConverterJsonOptions>();
-        var job = new OutboxMessagesJob(_scope, loggerService, interfaceConverterJsonOptions);
-        try
-        {
-            var tokenSource = new CancellationTokenSource();
-            tokenSource.CancelAfter(cancelAfter);
-            await job.StartAsync(tokenSource.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine("Task cancelled");
-        }
-        catch (Exception ex)
-        {
-            throw new Exception($"Something went wrong while executing {nameof(OutboxMessagesJob)}", ex);
-        }
+        string email = $"subscribe-twice-{Guid.NewGuid()}@test.com";
+
+        await InviteNewsletterAsync(email);
+
+        var newsletter = await GetNewsletterAsync(email);
+
+        await SubscribeNewsletterAsync(newsletter);
+
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/newsletter/subscribe",
+            new SubscribeNewsletterCommand(newsletter.Email, newsletter.VerificationToken));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("email_was_already_confirmed");
     }
 
-    private async Task<IReadOnlyList<OutboxMessage>> GetOutboxMessages()
+    [Fact]
+    public async Task Subscribe_WithMissingNewsletter_Should_ReturnBadRequest()
     {
-        await using var scope = _scope.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<YerbowoContext>();
-        return await dbContext.OutboxMessages.ToListAsync();
+        var command = new SubscribeNewsletterCommand(
+            $"missing-newsletter-{Guid.NewGuid()}@test.com",
+            "any-token");
+
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/newsletter/subscribe",
+            command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("newsletter_not_found");
     }
 
-    private async Task<bool> IsNewsletterSubsribed(string email) => (await GetNewsletter(email)).IsSubscribed();
-
-    private async Task<Newsletter> GetNewsletter(string email)
+    [Fact]
+    public async Task Unsubscribe_WithInvalidToken_Should_ReturnBadRequest()
     {
-        await using var scope = _scope.CreateAsyncScope();
+        string email = $"unsubscribe-invalid-{Guid.NewGuid()}@test.com";
 
-        var newsletterRepository = scope.ServiceProvider.GetRequiredService<INewsletterRepository>();
+        await InviteNewsletterAsync(email);
 
-        return await newsletterRepository.GetAsync(email);
+        var newsletter = await GetNewsletterAsync(email);
+
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/newsletter/unsubscribe",
+            new UnsubscribeNewsletterCommand(newsletter.Email, "invalid-token"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("invalid_token");
     }
 
-    private async Task InviteNewsletterScenario(string email)
+    [Fact]
+    public async Task Unsubscribe_WithMissingNewsletter_Should_ReturnBadRequest()
+    {
+        var command = new UnsubscribeNewsletterCommand(
+            $"missing-unsubscribe-{Guid.NewGuid()}@test.com",
+            "any-token");
+
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/newsletter/unsubscribe",
+            command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("newsletter_not_found");
+    }
+
+    private async Task RunNewsletterLifecycleAsync(string email)
+    {
+        await InviteNewsletterAsync(email);
+
+        var newsletter = await GetNewsletterAsync(email);
+
+        await SubscribeNewsletterAsync(newsletter);
+
+        (await IsNewsletterSubscribedAsync(email)).Should().BeTrue();
+
+        await UnsubscribeNewsletterAsync(newsletter);
+
+        (await IsNewsletterSubscribedAsync(email)).Should().BeFalse();
+    }
+
+    private async Task ProcessOutboxMessagesAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<OutboxMessagesJob>>();
+        var jsonOptions = scope.ServiceProvider.GetRequiredService<IInterfaceConverterJsonOptions>();
+
+        var job = new OutboxMessagesJob(ScopeFactory, logger, jsonOptions);
+
+        await job.ProcessOutboxMessages(CancellationToken.None);
+    }
+
+    private async Task<IReadOnlyList<OutboxMessage>> GetOutboxMessagesAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+
+        var context = scope.ServiceProvider.GetRequiredService<YerbowoContext>();
+
+        return await context.OutboxMessages
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    private async Task<bool> IsNewsletterSubscribedAsync(string email)
+        => (await GetNewsletterAsync(email)).IsSubscribed();
+
+    private async Task<Newsletter> GetNewsletterAsync(string email)
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+
+        var newsletterRepository = scope.ServiceProvider
+            .GetRequiredService<INewsletterRepository>();
+
+        return await newsletterRepository.GetAsync(email)
+            ?? throw new InvalidOperationException($"Newsletter '{email}' was not found.");
+    }
+
+    private async Task InviteNewsletterAsync(string email)
     {
         var command = new InviteNewsletterCommand
         {
             Email = email
         };
 
-        var result = await _httpClient.PostAsync($"api/newsletter/invite", command);
-
-        result.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    private async Task SubscribeNewsletterScenario(Newsletter newsletter)
-    {
-        var subscribeNewsletterCommand = new SubscribeNewsletterCommand(newsletter.Email, newsletter.VerificationToken);
-
-        var response = await _httpClient.PostAsync($"api/newsletter/subscribe", subscribeNewsletterCommand);
+        var response = await Client.PostAsync("api/newsletter/invite", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    private async Task UnsubscribeNewsletterScenario(Newsletter newsletter)
+    private async Task SubscribeNewsletterAsync(Newsletter newsletter)
     {
-        var subscribeNewsletterCommand = new UnsubscribeNewsletterCommand(newsletter.Email, newsletter.VerificationToken);
+        var command = new SubscribeNewsletterCommand(
+            newsletter.Email,
+            newsletter.VerificationToken);
 
-        var response = await _httpClient.PostAsync($"api/newsletter/unsubscribe", subscribeNewsletterCommand);
+        var response = await Client.PostAsync("api/newsletter/subscribe", command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task UnsubscribeNewsletterAsync(Newsletter newsletter)
+    {
+        var command = new UnsubscribeNewsletterCommand(
+            newsletter.Email,
+            newsletter.VerificationToken);
+
+        var response = await Client.PostAsync("api/newsletter/unsubscribe", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

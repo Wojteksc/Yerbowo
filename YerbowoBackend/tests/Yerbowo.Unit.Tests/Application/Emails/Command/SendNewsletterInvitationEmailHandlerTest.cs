@@ -1,36 +1,41 @@
-﻿namespace Yerbowo.Unit.Tests.Application.Emails.Command;
+﻿using System.Text.Json;
+
+namespace Yerbowo.Unit.Tests.Application.Emails.Command;
 
 public class SendNewsletterInvitationEmailHandlerTest
 {
-    private readonly Mock<IEmailService<NewsletterInvitationTemplate>> emailService;
-
-    private readonly SendNewsletterInvitationEmailCommand request;
+    private const string BaseUrl = "http://localhost:5000";
+    private readonly Mock<IEmailService<NewsletterInvitationTemplate>> _emailServiceMock;
+    private readonly SendNewsletterInvitationEmailHandler _handler;
+    private (string To, object Data)? _sentEmail;
 
     public SendNewsletterInvitationEmailHandlerTest()
     {
-        emailService = new();
-
-        request = new SendNewsletterInvitationEmailCommand("email@email.com", "token");
+        _emailServiceMock = new Mock<IEmailService<NewsletterInvitationTemplate>>();
+        IAppSettings appSettings = new TestAppSettings { BaseUrl = BaseUrl };
+        _handler = new SendNewsletterInvitationEmailHandler(_emailServiceMock.Object, appSettings);
     }
 
     [Fact]
-    public async Task Should_SendEmaiCorrectly()
+    public async Task Given_ValidCommand_When_HandlerExecuted_Then_SendsEmailWithConfirmationLink()
     {
-        var emailAddress = new EmailAddress("email@email.com");
+        var request = SendNewsletterInvitationEmailCommandMother.Valid();
 
-        emailService
-            .Setup(x => x.SendAsync(It.IsAny<string>(), It.IsAny<object>()));
+        SetupEmailService();
 
-        IAppSettings appSettings = new AppOptions() { BaseUrl = "http://localhost:5000" };
+        await _handler.Handle(request, CancellationToken.None);
 
-        var handler = new SendNewsletterInvitationEmailHandler(
-            emailService.Object,
-            appSettings);
+        _sentEmail.Should().NotBeNull(because: "email should be sent");
+        _sentEmail!.Value.To.Should().Be(request.Email, because: "email should be sent to the recipient");
 
-        Func<Task> act = () => handler.Handle(request, It.IsAny<CancellationToken>());
-        await act.Should().NotThrowAsync();
-        emailService.Verify(
-            x =>
-            x.SendAsync(It.IsAny<string>(), It.IsAny<object>()), Times.Once);
+        var templateData = JsonSerializer.SerializeToElement(_sentEmail.Value.Data);
+        templateData.GetProperty("ConfirmationLink").GetString().Should().Be(
+            $"{BaseUrl}/newsletter/subscribe?email={request.Email}&token={request.VerificationToken}");
     }
+
+    private void SetupEmailService() =>
+        _emailServiceMock
+            .Setup(x => x.SendAsync(It.IsAny<string>(), It.IsAny<object>()))
+            .Callback<string, object>((to, data) => _sentEmail = (to, data))
+            .Returns(Task.CompletedTask);
 }

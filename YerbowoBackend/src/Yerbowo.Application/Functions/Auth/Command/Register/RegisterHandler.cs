@@ -2,7 +2,6 @@
 
 public class RegisterHandler
     (IUserRepository userRepository,
-    IMapper mapper,
     IStringLocalizer<SharedResource> localizer,
     IWebEncoder webEncoder,
     IPasswordManager passwordManager) : ICommandHandler<RegisterCommand>
@@ -13,9 +12,9 @@ public class RegisterHandler
             throw new EmailIsAlreadyInUseException(localizer);
 
         string token = webEncoder.Base64UrlEncodeGuid();
+        var passwordHash = passwordManager.Secure(request.Password);
 
-        var user = mapper.Map<User>(request);
-        user.SetPassword(passwordManager.Secure(request.Password));
+        var user = request.ToEntity(Guid.NewGuid(), passwordHash);
         user.SetRole("user");
         user.SetVerificationToken(token);
         

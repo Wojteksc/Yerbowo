@@ -2,7 +2,8 @@
 
 public record CreateAddressCommand : ICommand<Guid>
 {
-    public Guid UserId { get; init; }
+    [JsonIgnore]
+    public Guid RequestingUserId { get; init; }
 
     [Required(ErrorMessage = "Alias jest wymagany")]
     public string Alias { get; init; }

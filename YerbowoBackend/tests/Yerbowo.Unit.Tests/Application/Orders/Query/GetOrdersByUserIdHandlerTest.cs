@@ -3,64 +3,75 @@
 public class GetOrdersByUserIdHandlerTest
 {
     private readonly Mock<IOrderRepository> _orderRepositoryMock;
+    private readonly Mock<IProductRepository> _productRepositoryMock;
     private readonly GetOrdersByUserIdHandler _handler;
-
-    Guid OrderItemId1 = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    Guid OrderItemId2 = Guid.Parse("00000000-0000-0000-0000-000000000002");
-    Guid OrderId = Guid.Parse("10000000-0000-0000-0000-000000000001");
-    Guid UserId = Guid.Parse("20000000-0000-0000-0000-000000000001");
-    Guid ProductId1 = Guid.Parse("30000000-0000-0000-0000-000000000001");
-    Guid ProductId2 = Guid.Parse("30000000-0000-0000-0000-000000000002");
-    Guid AddressId = Guid.Parse("40000000-0000-0000-0000-000000000001");
 
     public GetOrdersByUserIdHandlerTest()
     {
         _orderRepositoryMock = new Mock<IOrderRepository>();
+        _productRepositoryMock = new Mock<IProductRepository>();
+        _handler = new GetOrdersByUserIdHandler(_orderRepositoryMock.Object, _productRepositoryMock.Object);
+    }
+    
+    [Fact]
+    public async Task Given_UserWithOrders_When_GetOrders_Then_ReturnsOrderDtos()
+    {
+        var userId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        var orderItemId1 = Guid.NewGuid();
+        var orderItemId2 = Guid.NewGuid();
+        var productId1 = Guid.NewGuid();
+        var productId2 = Guid.NewGuid();
+        var addressId = Guid.NewGuid();
 
-        _handler = new GetOrdersByUserIdHandler(
-            _orderRepositoryMock.Object,
-            AutoMapperConfig.Initialize());
+        var orderItems = OrderItemMother.CreateMultiple(
+            (productId1, 4, 36.45m),
+            (productId2, 1, 45m));
+
+        var order = OrderMother.WithItems(orderItems, orderId, userId, addressId, OrderStatus.Completed);
+
+        var product1 = OrderProductMother.Valid(productId1, "Product 1", "image1.png");
+        var product2 = OrderProductMother.Valid(productId2, "Product 2", "image2.png");
+
+        SetupGetOrdersByUser(userId, order);
+        SetupGetProducts(product1, product2);
+
+        var request = new GetOrdersByUserIdQuery(userId);
+        var result = await _handler.Handle(request, CancellationToken.None);
+
+        var resultList = result.ToList();
+        resultList.Should().HaveCount(1);
+        
+        var dto = resultList[0];
+        dto.Id.Should().Be(orderId);
+        dto.Status.Should().Be("Skompletowane");
+        dto.Total.Should().Be(36.45m * 4 + 45m);
+        dto.ProductImages.Should().HaveCount(2);
+        dto.ProductImages[0].Quantity.Should().Be(4);
+        dto.ProductImages[1].Quantity.Should().Be(1);
     }
 
     [Fact]
-    public async Task Should_GetOdersByUserIdCorrectly()
+    public async Task Given_UserWithoutOrders_When_GetOrders_Then_ReturnsEmptyList()
     {
-        var dateTimeNow = DateTime.UtcNow;
+        var userId = Guid.NewGuid();
 
-        var orderItems = new List<OrderItem>()
-        {
-            new OrderItem(OrderItemId1, ProductId1, 4, 36.45m) { CreatedAt = dateTimeNow, UpdatedAt = dateTimeNow },
-            new OrderItem(OrderItemId2, ProductId2, 1, 45m) { CreatedAt = dateTimeNow, UpdatedAt = dateTimeNow },
-        };
+        SetupGetOrdersByUser(userId, new List<Order>());
 
-        var order = new Order(OrderId, UserId, AddressId, OrderStatus.Completed, 36.45m + 45m, "", orderItems);
-
-        var request = new GetOrdersByUserIdQuery(UserId);
-
-        var expectedOrders = new List<OrderDto>()
-        {
-            new OrderDto
-            {
-                Id = OrderId,
-                Status = "Skompletowane",
-                Date = null,
-                Total = 36.45m + 45m,
-                ProductImages = new List<OrderProductImageDto> 
-                {
-                    new OrderProductImageDto { Quantity = 4 },
-                    new OrderProductImageDto { Quantity = 1 }
-                }
-            }
-        };
-
-        _orderRepositoryMock
-            .Setup(x => x.GetByUserAsync(UserId))
-            .ReturnsAsync(new List<Order> { order });
-
+        var request = new GetOrdersByUserIdQuery(userId);
         var result = await _handler.Handle(request, CancellationToken.None);
 
-        result.Should().BeEquivalentTo(expectedOrders, config =>
-            config
-            .Excluding(x => x.Id));
+        result.Should().BeEmpty();
     }
+
+    private void SetupGetOrdersByUser(Guid userId, Order order) =>
+        _orderRepositoryMock.Setup(x => x.GetByUserAsync(userId)).ReturnsAsync(new List<Order> { order });
+
+    private void SetupGetOrdersByUser(Guid userId, List<Order> orders) =>
+        _orderRepositoryMock.Setup(x => x.GetByUserAsync(userId)).ReturnsAsync(orders);
+
+    private void SetupGetProducts(params Product[] products) =>
+        _productRepositoryMock
+            .Setup(x => x.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>()))
+            .ReturnsAsync(products.ToList());
 }

@@ -81,4 +81,14 @@ public class ProductRepository : DbEntityRepository<Product>, IProductRepository
 
         return await PagedList<Product>.CreateAsync(products, pageNumber, pageSize);
     }
+
+    public async Task<IEnumerable<Product>> GetByIdsAsync(IEnumerable<Guid> ids)
+    {
+        var idList = ids.Distinct().ToList();
+        return await _entitiesNotRemoved
+            .Include(x => x.Subcategory)
+            .ThenInclude(x => x.Category)
+            .Where(x => idList.Contains(x.Id))
+            .ToListAsync();
+    }
 }

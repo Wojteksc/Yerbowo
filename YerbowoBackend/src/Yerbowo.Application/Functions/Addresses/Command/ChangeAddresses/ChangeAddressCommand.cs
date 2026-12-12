@@ -3,6 +3,8 @@
 public record ChangeAddressCommand : ICommand, ICommandIdentity
 {
     public Guid Id { get; init; }
+    [JsonIgnore]
+    public Guid RequestingUserId { get; init; }
     [Required(ErrorMessage = "Alias jest wymagany")]
     public string Alias { get; init; }
     [Required(ErrorMessage = "Imię jest wymagane")]

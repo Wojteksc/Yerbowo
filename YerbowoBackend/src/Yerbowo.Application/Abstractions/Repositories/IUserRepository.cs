@@ -1,8 +1,10 @@
-﻿namespace Yerbowo.Application.Abstractions.Repositories;
+﻿using Yerbowo.Domain.ValueObjects;
+
+namespace Yerbowo.Application.Abstractions.Repositories;
 
 public interface IUserRepository : IDbEntityRepository<User>
 {
-    Task<User> GetActiveByEmailAsync(string email);
-    Task<User> GetByEmailAsync(string email);
-    Task<bool> ExistsByEmailAsync(string email);
+    Task<User> GetActiveByEmailAsync(Email email);
+    Task<User> GetByEmailAsync(Email email);
+    Task<bool> ExistsByEmailAsync(Email email);
 }

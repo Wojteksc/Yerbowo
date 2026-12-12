@@ -6,19 +6,19 @@ public class UserRepository : DbEntityRepository<User>, IUserRepository
     {
     }
 
-    public async Task<User> GetActiveByEmailAsync(string email)
+    public async Task<User> GetActiveByEmailAsync(Email email)
     {
         return await _entitiesNotRemoved
             .SingleOrDefaultAsync(x => x.Email == email);
     }
 
-    public async Task<User> GetByEmailAsync(string email)
+    public async Task<User> GetByEmailAsync(Email email)
     {
         return await _entities
             .SingleOrDefaultAsync(x => x.Email == email);
     }
 
-    public async Task<bool> ExistsByEmailAsync(string email)
+    public async Task<bool> ExistsByEmailAsync(Email email)
     {
         return await _entities
             .AnyAsync(x => x.Email == email);

@@ -1,5 +1,4 @@
-﻿global using Humanizer;
-global using MediatR;
+﻿global using MediatR;
 global using Microsoft.AspNetCore.Authentication.JwtBearer;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http;
@@ -56,6 +55,8 @@ global using Yerbowo.Domain.Primitives;
 global using Yerbowo.Domain.RequestProcessing;
 global using Yerbowo.Domain.RequestProcessing.Command;
 global using Yerbowo.Domain.RequestProcessing.Query;
+global using Yerbowo.Domain.ValueObjects;
+// Yerbowo Infrastructure specific
 global using Yerbowo.Infrastructure.Authentication;
 global using Yerbowo.Infrastructure.Authentication.Options;
 global using Yerbowo.Infrastructure.BackgroundJobs;
@@ -68,9 +69,9 @@ global using Yerbowo.Infrastructure.DAL.Repositories.Orders;
 global using Yerbowo.Infrastructure.DAL.Repositories.Products;
 global using Yerbowo.Infrastructure.DAL.Repositories.Users;
 global using Yerbowo.Infrastructure.DAL.Seed;
-global using Yerbowo.Infrastructure.Email;
-global using Yerbowo.Infrastructure.Email.Clients;
-global using Yerbowo.Infrastructure.Email.Options;
+global using Yerbowo.Infrastructure.Emails;
+global using Yerbowo.Infrastructure.Emails.Clients;
+global using Yerbowo.Infrastructure.Emails.Options;
 global using Yerbowo.Infrastructure.Exceptions;
 global using Yerbowo.Infrastructure.Extensions;
 global using Yerbowo.Infrastructure.Interceptors;

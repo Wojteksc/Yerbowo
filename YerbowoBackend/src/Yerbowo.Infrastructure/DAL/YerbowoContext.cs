@@ -32,18 +32,17 @@ public class YerbowoContext : DbContext
 
     private void AddTimestamps()
     {
-        var entities = ChangeTracker.Entries()
-            .Where(x => x.Entity is BaseEntity && (x.State == EntityState.Added || x.State == EntityState.Modified));
+        var entities = ChangeTracker.Entries<BaseEntity>()
+            .Where(x => x.State == EntityState.Added || x.State == EntityState.Modified);
 
         foreach (var entity in entities)
         {
             var now = DateTime.UtcNow;
 
             if (entity.State == EntityState.Added)
-            {
-                ((BaseEntity)entity.Entity).CreatedAt = now;
-            }
-            ((BaseEntity)entity.Entity).UpdatedAt = now;
+                entity.Property(nameof(BaseEntity.CreatedAt)).CurrentValue = now;
+
+            entity.Property(nameof(BaseEntity.UpdatedAt)).CurrentValue = now;
         }
     }
 

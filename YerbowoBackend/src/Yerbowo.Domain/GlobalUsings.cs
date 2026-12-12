@@ -18,5 +18,6 @@ global using Yerbowo.Domain.Primitives;
 global using Yerbowo.Domain.RequestProcessing.Command;
 global using Yerbowo.Domain.RequestProcessing.Notification;
 global using Yerbowo.Domain.RequestProcessing.Query;
+global using Yerbowo.Domain.ValueObjects;
 global using Yerbowo.DomainEvents;
 global using static Ardalis.GuardClauses.Guard;

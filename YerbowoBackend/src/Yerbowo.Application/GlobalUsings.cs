@@ -1,13 +1,12 @@
-﻿global using AutoMapper;
-global using EnumsNET;
+﻿// Common third-party
 global using MediatR;
+// ASP.NET Core common
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.WebUtilities;
+// Microsoft common
 global using Microsoft.EntityFrameworkCore;
-global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Localization;
-global using SendGrid.Helpers.Mail;
 global using System;
 global using System.Collections.Generic;
 global using System.ComponentModel.DataAnnotations;
@@ -15,8 +14,10 @@ global using System.Diagnostics.CodeAnalysis;
 global using System.Linq;
 global using System.Text;
 global using System.Text.Json;
+global using System.Text.Json.Serialization;
 global using System.Threading;
 global using System.Threading.Tasks;
+// Yerbowo Application common
 global using Yerbowo.Application.Abstractions;
 global using Yerbowo.Application.Abstractions.Emails;
 global using Yerbowo.Application.Abstractions.Emails.Templates.Newsletters;
@@ -57,7 +58,7 @@ global using Yerbowo.Application.Functions.Products.Query.GetProductDetails;
 global using Yerbowo.Application.Functions.Products.Query.GetRandomProducts;
 global using Yerbowo.Application.Functions.Users.Command.ChangeUsers;
 global using Yerbowo.Application.Functions.Users.Query;
-global using Yerbowo.Application.Mappings;
+global using Yerbowo.Application.Mappers;
 global using Yerbowo.Application.Resources;
 global using Yerbowo.Application.Services.WebEncoder;
 global using Yerbowo.Domain.Entities.Addresses;
@@ -69,5 +70,5 @@ global using Yerbowo.Domain.Extensions;
 global using Yerbowo.Domain.RequestProcessing;
 global using Yerbowo.Domain.RequestProcessing.Command;
 global using Yerbowo.Domain.RequestProcessing.Query;
+global using Yerbowo.Domain.ValueObjects;
 global using Yerbowo.DomainEvents;
-global using Microsoft.Extensions.Logging.Abstractions;

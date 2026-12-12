@@ -2,7 +2,6 @@
 
 public class ChangeProductHandler(
 	IProductRepository productRepository,
-    IMapper mapper,
     IStringLocalizer<SharedResource> localizer) : ICommandHandler<ChangeProductCommand>
 {
     public async Task Handle(ChangeProductCommand request, CancellationToken cancellationToken)
@@ -11,15 +10,16 @@ public class ChangeProductHandler(
 			?? throw new ProductNotFoundException(localizer);
         
 		if (request.State == ProductState.Promotion
-			&& request.Price >= productDb.Price
-			&& productDb.OldPrice != default)
+			&& request.Price >= productDb.Price.Value
+			&& productDb.OldPrice != Money.Zero)
 			throw new PromotionalProductPriceMustBeLowerException(localizer);
 
-		if(await productRepository.ExistsAsync(productDb.Slug))
+		var newSlug = request.Name.ToSlug();
+		if (newSlug != productDb.Slug && await productRepository.ExistsAsync(newSlug))
             throw new ProductNameIsAlreadyExistsException(localizer);
 
 		productDb.SetOldPrice(productDb.Price);
-        mapper.Map(request, productDb);
+        productDb.UpdateFromCommand(request, newSlug);
 
 		await productRepository.UpdateAsync(productDb);	
 	}

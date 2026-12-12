@@ -3,84 +3,104 @@
 public class RemoveAddressHandlerTest
 {
     private readonly Mock<IAddressRepository> _addressRepositoryMock;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly RemoveAddressHandler _handler;
-    private readonly Address _address;
-
-    Guid AddressId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    Guid UserId = Guid.Parse("10000000-0000-0000-0000-000000000002");
-
-    private IStringLocalizer<SharedResource> _localizer;
 
     public RemoveAddressHandlerTest()
     {
-        _addressRepositoryMock = new();
-
+        _addressRepositoryMock = new Mock<IAddressRepository>();
         _localizer = StringLocalizerFactory.Create();
-
         _handler = new RemoveAddressHandler(_addressRepositoryMock.Object, _localizer);
-
-        _address = new Address(AddressId, UserId, "aliasTest", "firstNameTest", "lastNameTest",
-            "streetTest", "buildingNumberTest", "apartmentNumberTest", "placeTest",
-            "postCodeTest", "phoneTest", "emailTest");
     }
 
     [Fact]
-    public async Task Should_RemoveProductCorrectly()
+    public async Task Given_ExistingAddress_When_HandlerExecuted_Then_AddressRemoved()
     {
-        var request = new RemoveAddressCommand(AddressId);
-        Address address = null;
+        var address = AddressMother.Valid();
+        var request = new RemoveAddressCommand(address.Id, address.UserId);
 
-        _addressRepositoryMock
-            .Setup(x => x.GetAsync(request.Id))
-            .ReturnsAsync(_address);
-        
-        _addressRepositoryMock
-            .Setup(x => x.RemoveAsync(_address))
-            .Callback<Address>(a => address = a);
+        SetupGetAddress(address);
+        SetupRemoveAddress(address);
 
         await _handler.Handle(request, CancellationToken.None);
 
-        _addressRepositoryMock.Verify(x => x.RemoveAsync(_address), Times.Once());
-        address.Should().BeEquivalentTo(_address);
-    }
-
-    [Theory]
-    [InlineData("en-US" )]
-    [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenProductIsNull(string culture)
-    {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.AddressNotFound];
-
-        var request = new RemoveAddressCommand(Guid.Parse("99999999-9999-9999-9999-999999999999"));
-
-        _addressRepositoryMock
-            .Setup(x => x.GetAsync(request.Id))
-            .Returns(Task.FromResult<Address>(null));
-
-        var exception = await Assert.ThrowsAsync<AddressNotFoundException>(() => _handler.Handle(request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _addressRepositoryMock.Verify(x => x.RemoveAsync(It.IsAny<Address>()), Times.Never);
+        VerifyGetAddressCalledOnce(address.Id);
+        VerifyRemoveAddressCalledOnce(address);
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenProductIsRemoved(string culture)
+    public async Task Given_NonExistingAddressId_When_HandlerExecuted_Then_ThrowsAddressNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.AddressNotFound];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.AddressNotFound);
+        var handler = new RemoveAddressHandler(_addressRepositoryMock.Object, localizer);
 
-        _address.IsRemoved = true;
+        var request = new RemoveAddressCommand(Guid.NewGuid(), Guid.NewGuid());
 
-        var request = new RemoveAddressCommand(AddressId);
+        SetupGetAddressReturnsNull(request.Id);
 
-        _addressRepositoryMock
-            .Setup(x => x.GetAsync(request.Id))
-            .ReturnsAsync(_address);
+        var act = async () => await handler.Handle(request, CancellationToken.None);
 
-        var exception = await Assert.ThrowsAsync<AddressNotFoundException>(() => _handler.Handle(request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _addressRepositoryMock.Verify(x => x.RemoveAsync(It.IsAny<Address>()), Times.Never);
+        var exception = await act.Should().ThrowAsync<AddressNotFoundException>(because: "non-existing address should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+
+        VerifyRemoveAddressNeverCalled();
     }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("pl-PL")]
+    public async Task Given_AlreadyRemovedAddress_When_HandlerExecuted_Then_ThrowsAddressNotFoundException_WithLocalizedMessage(string culture)
+    {
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.AddressNotFound);
+        var handler = new RemoveAddressHandler(_addressRepositoryMock.Object, localizer);
+
+        var address = AddressMother.Valid();
+        address.Remove();
+        var request = new RemoveAddressCommand(address.Id, address.UserId);
+
+        SetupGetAddress(address);
+
+        var act = async () => await handler.Handle(request, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<AddressNotFoundException>(because: "already removed address should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+
+        VerifyRemoveAddressNeverCalled();
+    }
+
+    [Fact]
+    public async Task Given_AddressOwnedByAnotherUser_When_HandlerExecuted_Then_ThrowsAddressNotFoundException_AndDoesNotRemove()
+    {
+        var address = AddressMother.Valid();
+        var request = new RemoveAddressCommand(address.Id, Guid.NewGuid());
+
+        SetupGetAddress(address);
+
+        var act = async () => await _handler.Handle(request, CancellationToken.None);
+
+        await act.Should().ThrowAsync<AddressNotFoundException>(because: "another user's address must not be removed");
+        VerifyRemoveAddressNeverCalled();
+    }
+
+    private void SetupGetAddress(Address address) =>
+        _addressRepositoryMock.Setup(x => x.GetAsync(address.Id)).ReturnsAsync(address);
+
+    private void SetupGetAddressReturnsNull(Guid id) =>
+        _addressRepositoryMock.Setup(x => x.GetAsync(id)).ReturnsAsync((Address?)null);
+
+    private void SetupRemoveAddress(Address address) =>
+        _addressRepositoryMock.Setup(x => x.RemoveAsync(address)).Returns(Task.CompletedTask);
+
+    private void VerifyGetAddressCalledOnce(Guid id) =>
+        _addressRepositoryMock.Verify(x => x.GetAsync(id), Times.Once);
+
+    private void VerifyRemoveAddressCalledOnce(Address address) =>
+        _addressRepositoryMock.Verify(x => x.RemoveAsync(address), Times.Once);
+
+    private void VerifyRemoveAddressNeverCalled() =>
+        _addressRepositoryMock.Verify(x => x.RemoveAsync(It.IsAny<Address>()), Times.Never);
 }

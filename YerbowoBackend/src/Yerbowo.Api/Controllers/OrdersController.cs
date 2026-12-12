@@ -9,7 +9,10 @@ public class OrdersController(IRequestDispatcher dispatcher) : ApiControllerBase
     [UnathorizedFilter]
     public async Task<ActionResult<OrderDetailsDto>> GetOrder(Guid userId, Guid orderId)
     {
-        var order = await dispatcher.ExecuteQuery(new GetOrderDetailsByIdQuery(orderId));
+        var order = await dispatcher.ExecuteQuery(new GetOrderDetailsByIdQuery(orderId, userId));
+
+        if (order is null)
+            return NotFound();
 
         return Ok(order);
     }

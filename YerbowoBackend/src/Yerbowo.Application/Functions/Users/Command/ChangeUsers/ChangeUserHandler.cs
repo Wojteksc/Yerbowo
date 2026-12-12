@@ -1,7 +1,6 @@
 ﻿namespace Yerbowo.Application.Functions.Users.Command.ChangeUsers;
 
 public class ChangeUserHandler(
-    IMapper mapper,
     IUserRepository userRepository,
     IPasswordManager passwordManager,
     IStringLocalizer<SharedResource> localizer) : ICommandHandler<ChangeUserCommand>
@@ -10,7 +9,10 @@ public class ChangeUserHandler(
 	{
 		var userDb = await userRepository.GetAsync(request.Id) 
             ?? throw new UserNotFoundException(localizer);
-        
+
+        if (userDb.Id != request.RequestingUserId)
+            throw new UserNotFoundException(localizer);
+
         if (!passwordManager.Validate(request.CurrentPassword, userDb.Password))
             throw new UserPasswordIsIncorrectException(localizer);
 
@@ -19,7 +21,7 @@ public class ChangeUserHandler(
 			userDb.SetPassword(passwordManager.Secure(request.ConfirmPassword));
 		}
 
-		mapper.Map(request, userDb);
+		userDb.UpdateFromCommand(request);
 
 		await userRepository.UpdateAsync(userDb);
 	}

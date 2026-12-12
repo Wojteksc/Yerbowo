@@ -3,21 +3,24 @@
 public class GetTotalCartItemsHandlerTest
 {
     [Fact]
-    public async Task Should_GetTotalCartItemsCorrectly()
+    public async Task Given_CartWithMultipleItems_When_GetTotalCartItems_Then_ReturnsCorrectTotal()
     {
         var sessionData = GetSessionData();
         int expectedQuantity = 10;
 
         var sessionMock = SessionMockHelper.SetupSession(SessionKeys.CartSession, sessionData);
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+        var handler = CreateHandler(sessionMock);
 
-        var result = await handler.Handle(new GetCartItemsQuery(), CancellationToken.None);
+        var result = await handler.Handle(new GetTotalCartItemsQuery(), CancellationToken.None);
 
-        result.Items.Sum(ci => ci.Quantity).Should().Be(expectedQuantity);
+        result.Should().Be(expectedQuantity, because: "total quantity should match expected");
     }
 
-    private static IList<CartItemDto> GetSessionData()
+    private static GetTotalCartItemsHandler CreateHandler(Mock<ISession> sessionMock) =>
+        new GetTotalCartItemsHandler(
+            HttpContextAccessorFactory.Create(sessionMock));
+
+    private static List<CartItemDto> GetSessionData()
     {
         return new List<CartItemDto>
         {
@@ -73,11 +76,5 @@ public class GetTotalCartItemsHandlerTest
                 Quantity = 1
             }
         };
-    }
-    private static GetCartItemsHandler CreateHandler(HttpContextAccessor httpContextAccessor)
-    {
-        return new GetCartItemsHandler(
-            httpContextAccessor,
-            AutoMapperConfig.Initialize());
     }
 }

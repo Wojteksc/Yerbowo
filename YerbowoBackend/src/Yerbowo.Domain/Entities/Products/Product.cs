@@ -7,8 +7,8 @@ public class Product : BaseEntity
     public string Code { get; protected set; }
     public string Name { get; protected set; }
     public string Description { get; protected set; }
-    public decimal Price { get; protected set; }
-    public decimal OldPrice { get; protected set; }
+    public Money Price { get; protected set; }
+    public Money OldPrice { get; protected set; }
     public int Stock { get; protected set; }
     public ProductState State { get; protected set; }
     public string Image { get; protected set; }
@@ -24,8 +24,8 @@ public class Product : BaseEntity
         string code, 
         string name,
         string description, 
-        decimal price, 
-        decimal oldPrice,
+        Money price, 
+        Money oldPrice,
         int stock, 
         ProductState state, 
         string image)
@@ -36,7 +36,6 @@ public class Product : BaseEntity
         Against.NullOrEmpty(code, nameof(code));
         Against.NullOrEmpty(name, nameof(name));
         Against.NullOrEmpty(description, nameof(description));
-        Against.Negative(price, nameof(price));
         Against.Negative(stock, nameof(stock));
         Against.NullOrEmpty(image, nameof(image));
 
@@ -47,7 +46,6 @@ public class Product : BaseEntity
         Description = description;
         Price = price;
         SetOldPrice(oldPrice);
-        OldPrice = oldPrice;
         Stock = stock;
         SetState(state);
         Image = image;
@@ -60,9 +58,31 @@ public class Product : BaseEntity
         State = state;
     }
 
-    public void SetOldPrice(decimal oldPrice)
+    public void SetOldPrice(Money oldPrice)
     {
-        Against.Negative(oldPrice, nameof(oldPrice));
         OldPrice = oldPrice;
+    }
+
+    public void Update(string code, string name, string description, Money price, int stock, ProductState state, string image, string slug)
+    {
+        Against.NullOrEmpty(code, nameof(code));
+        Against.NullOrEmpty(name, nameof(name));
+        Against.NullOrEmpty(description, nameof(description));
+        Against.Negative(stock, nameof(stock));
+        Against.NullOrEmpty(image, nameof(image));
+
+        Code = code;
+        Name = name;
+        Description = description;
+        Price = price;
+        Stock = stock;
+        SetState(state);
+        Image = image;
+        Slug = slug;
+    }
+
+    public void SetSlug(string slug)
+    {
+        Slug = slug;
     }
 }

@@ -7,17 +7,24 @@ public class ProductSeeder(IServiceScopeFactory scopeFactory)
         string name = "Test Product",
         string description = "Test Description",
         decimal price = 29.99m,
+        decimal? oldPrice = null,
         int stock = 100,
         ProductState state = ProductState.None,
         Guid? subcategoryId = null)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
 
-        var productRepository = scope.ServiceProvider
-            .GetRequiredService<IProductRepository>();
+        var context = scope.ServiceProvider
+            .GetRequiredService<YerbowoContext>();
 
         var unitOfWork = scope.ServiceProvider
             .GetRequiredService<IUnitOfWork>();
+
+        var existingProduct = await context.Products
+            .SingleOrDefaultAsync(x => x.Code == code);
+
+        if (existingProduct is not null)
+            return existingProduct.Id;
 
         if (!subcategoryId.HasValue)
         {
@@ -31,18 +38,19 @@ public class ProductSeeder(IServiceScopeFactory scopeFactory)
         var product = new Product(
             id: Guid.NewGuid(),
             subcategoryId: subcategoryId.Value,
-            code: code + Guid.NewGuid().ToString("N")[..8],
+            code: code,
             name: name,
             description: description,
             price: price,
-            oldPrice: price,
+            oldPrice: oldPrice ?? price,
             stock: stock,
             state: state,
             image: "test-image.jpg");
 
-        await unitOfWork.ExecuteAsync(async () =>
+        await unitOfWork.ExecuteAsync(() =>
         {
-            await productRepository.AddAsync(product);
+            context.Products.Add(product);
+            return Task.CompletedTask;
         });
 
         return product.Id;

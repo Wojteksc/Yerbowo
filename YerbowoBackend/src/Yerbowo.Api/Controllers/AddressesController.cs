@@ -9,7 +9,10 @@ public class AddressesController(IRequestDispatcher dispatcher) : ApiControllerB
     [UnathorizedFilter]
     public async Task<ActionResult<AddressDetailsDto>> GetAddress(Guid userId, Guid id)
     {
-        var address = await dispatcher.ExecuteQuery(new GetAddressByIdQuery(id));
+        var address = await dispatcher.ExecuteQuery(new GetAddressByIdQuery(id, userId));
+        if (address == null)
+            return NotFound();
+
         return Ok(address);
     }
 
@@ -25,7 +28,7 @@ public class AddressesController(IRequestDispatcher dispatcher) : ApiControllerB
     [UnathorizedFilter]
     public async Task<ActionResult<Guid>> Create(Guid userId, CreateAddressCommand command)
     { 
-        Guid addressId = await dispatcher.ExecuteCommand(command);
+        Guid addressId = await dispatcher.ExecuteCommand(command with { RequestingUserId = userId });
 
         return CreatedAtRoute(nameof(GetAddress), new { userId, id = addressId }, addressId);
     }
@@ -35,7 +38,7 @@ public class AddressesController(IRequestDispatcher dispatcher) : ApiControllerB
     [BadRequestFilter]
     public async Task<ActionResult> Update(Guid userId, Guid id, ChangeAddressCommand command)
     {
-        await dispatcher.ExecuteCommand(command);
+        await dispatcher.ExecuteCommand(command with { RequestingUserId = userId });
 
         return NoContent();
     }
@@ -44,7 +47,7 @@ public class AddressesController(IRequestDispatcher dispatcher) : ApiControllerB
     [UnathorizedFilter]
     public async Task<ActionResult> Delete(Guid userId, Guid id)
     {
-        await dispatcher.ExecuteCommand(new RemoveAddressCommand(id));
+        await dispatcher.ExecuteCommand(new RemoveAddressCommand(id, userId));
 
         return NoContent();
     }

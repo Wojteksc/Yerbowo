@@ -1,165 +1,192 @@
 ﻿namespace Yerbowo.Unit.Tests.Application.Cart.Command;
-
 public class ChangeCartItemHandlerTest
 {
     private readonly Mock<IProductRepository> _productRepositoryMock;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly Product _productDb;
     private readonly CartProductItemDto _cartProductItem;
-
-    Guid ProductId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    Guid SubCategoryId = Guid.Parse("10000000-0000-0000-0000-000000000001");
-
-    private IStringLocalizer<SharedResource> _localizer;
+    private readonly Guid _productId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private readonly Guid _subcategoryId = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    private readonly Guid _categoryId = Guid.Parse("20000000-0000-0000-0000-000000000001");
 
     public ChangeCartItemHandlerTest()
     {
-        _productRepositoryMock = new();
-
+        _productRepositoryMock = new Mock<IProductRepository>();
         _localizer = StringLocalizerFactory.Create();
 
-        _productDb = new Product(ProductId, SubCategoryId, "code", "name", "description", 34, 34, 10, ProductState.None, "image.png");
-        _cartProductItem = new CartProductItemDto
-        {
-            Id = ProductId,
-            Code = "code",
-            Name = "name",
-            Description = "description",
-            Price = 34m,
-            OldPrice = 34m,
-            Stock = 10,
-            State = ProductState.None,
-            Image = "image.png",
-            Slug = "name".ToSlug()
-        };
-        typeof(Product).GetProperty(nameof(Product.Id)).SetValue(_productDb, ProductId, null);
+        var category = new Category(_categoryId, "Test Category", "Description", "category-image.png");
+        var subcategory = new Subcategory(_subcategoryId, _categoryId, "Test Subcategory", "Description", "sub-image.png");
+        ProductMother.AttachCategory(subcategory, category);
+
+        _productDb = ProductMother.Valid(id: _productId, subcategoryId: _subcategoryId, stock: 10);
+        ProductMother.AttachSubcategory(_productDb, subcategory);
+
+        _cartProductItem = _productDb.ToCartItemDto();
     }
 
     [Fact]
-    public async Task Should_ChangeProductQuantityInCart()
+    public async Task Given_ProductInCart_When_ChangeQuantity_Then_QuantityUpdated()
     {
-        var request = new ChangeCartItemCommand(ProductId, 10);
-
-        var cartProducts = new List<CartItemDto>
+        var command = ChangeCartItemCommandMother.Valid(id: _productId, quantity: 10);
+        var existingCartProducts = new List<CartItemDto>
         {
-            new CartItemDto
-            {
-                Product = _cartProductItem,
-                Quantity = 1,
-            }
+            CartItemDtoMother.Valid(_cartProductItem, 1)
         };
-
         var expectedCartProducts = new List<CartItemDto>
         {
-            new CartItemDto
-            {
-                Product = _cartProductItem,
-                Quantity = 10,
-            }
+            CartItemDtoMother.Valid(_cartProductItem, 10)
         };
 
-        _productRepositoryMock
-            .Setup(x => x.GetAsync(ProductId))
-            .ReturnsAsync(_productDb);
+        SetupProductFound();
+        SetupGetByIds();
 
-        var sessionMock = SessionMockHelper.SetupSession(SessionKeys.CartSession, cartProducts);
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+        var sessionMock = SessionMockHelper.SetupSession(
+            SessionKeys.CartSession,
+            existingCartProducts);
+        var handler = CreateHandler(sessionMock);
+        var result = await handler.Handle(command, CancellationToken.None);
 
-        var result = await handler.Handle(request, CancellationToken.None);
-
-        result.Items.Should().BeEquivalentTo(expectedCartProducts);
-        sessionMock.Verify(x => x.Set(SessionKeys.CartSession, It.IsAny<byte[]>()), Times.Once);
+        AssertCartResult(result, expectedCartProducts);
+        VerifySessionSaved(sessionMock, expectedCartProducts);
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_When_ProductDoesNotExistsInCart(string culture)
+    public async Task Given_ProductNotInCart_When_ChangeQuantity_Then_ThrowsProductNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.ProductNotFound];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.ProductNotFound);
 
-        Guid productId = Guid.Parse("99999999-9999-9999-9999-999999999999");
-        var request = new ChangeCartItemCommand(productId, _productDb.Stock + 1);
-
-        _productRepositoryMock
-            .Setup(x => x.GetAsync(productId))
-            .ReturnsAsync((Product)null);
-        
         var sessionMock = SessionMockHelper.SetupSession();
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+        var handler = new ChangeCartItemHandler(
+            HttpContextAccessorFactory.Create(sessionMock),
+            _productRepositoryMock.Object,
+            localizer);
 
-        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
-            () => handler.Handle(request, CancellationToken.None));
+        var command = ChangeCartItemCommandMother.WithQuantity(_productDb.Stock + 1, Guid.NewGuid());
 
-        exception.Message.Should().Be(expectedMessage);
-        _productRepositoryMock.Verify(x => x.GetAsync(It.IsAny<Guid>()), Times.Never());
-        sessionMock.Verify(s => s.Set(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never());
+        SetupProductNotFound();
+
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<ProductNotFoundException>(because: "non-existing product should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyProductNotFetched();
+        VerifySessionNotSaved(sessionMock);
     }
 
     [Theory]
     [InlineData(0, "en-US")]
     [InlineData(-1, "pl-PL")]
-    public async Task Should_ThrowException_When_RequestQuantityIsZeroOrNegative(int quantity, string culture)
+    public async Task Given_ZeroOrNegativeQuantity_When_ChangeQuantity_Then_ThrowsCartStockIsIncorrectException_WithLocalizedMessage(int quantity, string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.CartStockIsIncorrect];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.CartStockIsIncorrect);
 
-        Guid productId = Guid.Parse("99999999-9999-9999-9999-999999999999");
-        var request = new ChangeCartItemCommand(productId, quantity);
         var sessionMock = SessionMockHelper.SetupSession();
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+        var handler = new ChangeCartItemHandler(
+            HttpContextAccessorFactory.Create(sessionMock),
+            _productRepositoryMock.Object,
+            localizer);
 
-        var exception = await Assert.ThrowsAsync<CartStockIsIncorrectException>(
-            () => handler.Handle(request, CancellationToken.None));
+        var command = ChangeCartItemCommandMother.WithInvalidQuantity(quantity);
 
-        exception.Message.Should().Be(expectedMessage);
-        _productRepositoryMock.Verify(x => x.GetAsync(It.IsAny<Guid>()), Times.Never());
-        sessionMock.Verify(s => s.Set(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never());
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<CartStockIsIncorrectException>(because: "zero or negative quantity should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyProductNotFetched();
+        VerifySessionNotSaved(sessionMock);
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_When_ProductQuantityIsGreaterThanStock_And_ProductIsInCart(string culture)
+    public async Task Given_ProductInCartButMissingInDatabase_When_ChangeQuantity_Then_ThrowsProductNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.CartStockIsExceeded];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.ProductNotFound);
 
-        var request = new ChangeCartItemCommand(ProductId, _productDb.Stock + 1);
-        var cartProducts = new List<CartItemDto>
-        {
-            new CartItemDto
-            {
-                Product = _cartProductItem,
-                Quantity = 1,
-            }
-        };
+        var sessionMock = SessionMockHelper.SetupSession(
+            SessionKeys.CartSession,
+            new List<CartItemDto> { CartItemDtoMother.Valid(_cartProductItem, 1) });
+        var handler = CreateHandler(sessionMock, localizer);
 
+        var command = ChangeCartItemCommandMother.Valid(id: _productId, quantity: 2);
+
+        SetupProductNotFound();
+
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<ProductNotFoundException>(because: "product missing in database should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyProductFetched();
+        VerifySessionNotSaved(sessionMock);
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("pl-PL")]
+    public async Task Given_ProductInCart_When_QuantityExceedsStock_Then_ThrowsCartStockExceededException_WithLocalizedMessage(string culture)
+    {
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.CartStockIsExceeded);
+
+        var sessionMock = SessionMockHelper.SetupSession(
+            SessionKeys.CartSession,
+            new List<CartItemDto> { CartItemDtoMother.Valid(_cartProductItem, 1) });
+        var handler = CreateHandler(sessionMock, localizer);
+
+        var command = ChangeCartItemCommandMother.WithQuantity(_productDb.Stock + 1, _productId);
+
+        SetupProductFound();
+        SetupGetByIds();
+
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<CartStockExceeededException>(because: "quantity exceeding stock should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyProductFetched();
+        VerifySessionNotSaved(sessionMock);
+    }
+
+    private void SetupProductFound() =>
         _productRepositoryMock
-            .Setup(x => x.GetAsync(ProductId))
+            .Setup(x => x.GetAsync(_productId))
             .ReturnsAsync(_productDb);
 
-        var sessionMock = SessionMockHelper.SetupSession(SessionKeys.CartSession, cartProducts);
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+    private void SetupProductNotFound() =>
+        _productRepositoryMock
+            .Setup(x => x.GetAsync(It.IsAny<Guid>()))
+            .ReturnsAsync((Product?)null);
 
-        var exception = await Assert.ThrowsAsync<CartStockExceeededException>(
-            () => handler.Handle(request, CancellationToken.None));
+    private void SetupGetByIds() =>
+        _productRepositoryMock
+            .Setup(x => x.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>()))
+            .ReturnsAsync(new List<Product> { _productDb });
 
-        exception.Message.Should().Be(expectedMessage);
-        _productRepositoryMock.Verify(x => x.GetAsync(ProductId), Times.Once);
-        sessionMock.Verify(s => s.Set(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never());
-    }
-
-    private ChangeCartItemHandler CreateHandler(HttpContextAccessor httpContextAccessor)
-    {
-        return new ChangeCartItemHandler(
-            httpContextAccessor,
+    private ChangeCartItemHandler CreateHandler(Mock<ISession> sessionMock, IStringLocalizer<SharedResource>? localizer = null) =>
+        new ChangeCartItemHandler(
+            HttpContextAccessorFactory.Create(sessionMock),
             _productRepositoryMock.Object,
-            AutoMapperConfig.Initialize(),
-            _localizer);
+            localizer ?? _localizer);
+
+    private static void AssertCartResult(CartDto result, List<CartItemDto> expected)
+    {
+        result.Items.Should().BeEquivalentTo(expected, because: "cart items should match expected");
+        result.TotalItems.Should().Be(expected.Sum(i => i.Quantity), because: "total items should be sum of quantities");
     }
+
+    private void VerifyProductFetched() =>
+        _productRepositoryMock.Verify(x => x.GetAsync(_productId), Times.Once);
+
+    private void VerifyProductNotFetched() =>
+        _productRepositoryMock.Verify(x => x.GetAsync(It.IsAny<Guid>()), Times.Never);
+
+    private static void VerifySessionSaved(Mock<ISession> sessionMock, IEnumerable<CartItemDto> expectedProducts) =>
+        SessionMockHelper.VerifyCartSaved(sessionMock, expectedProducts);
+
+    private void VerifySessionNotSaved(Mock<ISession> sessionMock) =>
+        sessionMock.Verify(s => s.Set(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
 }

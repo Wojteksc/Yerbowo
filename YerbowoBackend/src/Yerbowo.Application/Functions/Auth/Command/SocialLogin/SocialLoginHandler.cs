@@ -2,7 +2,6 @@
 
 public class SocialLoginHandler(
     IUserRepository userRepository,
-    IMapper mapper,
     ITokenGenerator authenticator,
     IStringLocalizer<SharedResource> localizer,
     IIdGenerator idGenerator) : ICommandHandler<SocialLoginCommand, ResponseToken>
@@ -19,13 +18,10 @@ public class SocialLoginHandler(
 
         if (user == null)
         {
-            var newUser = new User(
+            var newUser = request.ToEntity(
                 idGenerator.Generate(), 
-                request.FirstName, 
-                request.LastName, 
-                request.Email,
-                role: "user",
-                companyName: null,
+                request.Email, 
+                "user", 
                 request.PhotoUrl, 
                 request.Provider);
             await userRepository.AddAsync(newUser);

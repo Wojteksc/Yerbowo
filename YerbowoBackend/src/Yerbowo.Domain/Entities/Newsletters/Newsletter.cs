@@ -2,13 +2,13 @@
 
 public class Newsletter : AgregateRoot
 {
-    public string Email { get; protected set; }
+    public Email Email { get; protected set; }
     public string VerificationToken { get; protected set; }
     public DateTime? VerifiedAt { get; protected set; }
     
     protected Newsletter() { }
 
-    private Newsletter(Guid id, string email, string verificationToken)
+    private Newsletter(Guid id, Email email, string verificationToken)
     {
         Against.Default(id, nameof(id));
         Against.NullOrEmpty(email, nameof(email));

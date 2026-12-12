@@ -2,12 +2,18 @@
 
 public class GetOrderDetailsByIdHandler(
 	IOrderRepository orderRepository,
-    IMapper mapper) : IQueryHandler<GetOrderDetailsByIdQuery, OrderDetailsDto>
+    IProductRepository productRepository) : IQueryHandler<GetOrderDetailsByIdQuery, OrderDetailsDto?>
 {
-    public async Task<OrderDetailsDto> Handle(GetOrderDetailsByIdQuery request, CancellationToken cancellationToken)
+    public async Task<OrderDetailsDto?> Handle(GetOrderDetailsByIdQuery request, CancellationToken cancellationToken)
 	{
 		var order = await orderRepository.GetAsync(request.Id);
+        if (order is null || order.UserId != request.RequestingUserId)
+            return null;
 
-		return mapper.Map<OrderDetailsDto>(order);
+        var productIds = order.OrderItems.Select(i => i.ProductId).Distinct().ToList();
+        var products = await productRepository.GetByIdsAsync(productIds);
+        var productDict = products.ToDictionary(p => p.Id);
+
+        return order.ToDetailsDto(productDict);
 	}
 }

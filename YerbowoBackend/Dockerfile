@@ -17,11 +17,13 @@ RUN npm run build -- --configuration production
 # ===================================
 # STAGE 2: .NET restore/build/publish
 # ===================================
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS backend-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS backend-build
 
 WORKDIR /app/backend
 
 # Copy project files separately to better leverage Docker cache for dotnet restore
+COPY YerbowoBackend/Directory.Build.props ./
+COPY YerbowoBackend/Directory.Packages.props ./
 COPY YerbowoBackend/src/Yerbowo.Api/Yerbowo.Api.csproj Yerbowo.Api/
 COPY YerbowoBackend/src/Yerbowo.Application/Yerbowo.Application.csproj Yerbowo.Application/
 COPY YerbowoBackend/src/Yerbowo.Domain/Yerbowo.Domain.csproj Yerbowo.Domain/
@@ -40,7 +42,7 @@ RUN dotnet publish Yerbowo.Api/Yerbowo.Api.csproj -c Release -o /app/publish
 # =======================
 # STAGE 3: Runtime image
 # =======================
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine AS final
 
 WORKDIR /app
 

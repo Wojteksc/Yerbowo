@@ -5,7 +5,7 @@ public class User : AgregateRoot
     public string FirstName { get; protected set; }
     public string LastName { get; protected set; }
     public string CompanyName { get; protected set; }
-    public string Email { get; protected set; }
+    public Email Email { get; protected set; }
     public string Role { get; protected set; }
     public string PhotoUrl { get; protected set; }
     public string Provider { get; protected set; }
@@ -21,7 +21,7 @@ public class User : AgregateRoot
         Guid id,
         string firstName, 
         string lastName, 
-        string email,
+        Email email,
         string role = "user",
         string companyName = null, 
         string photoUrl = null,
@@ -66,6 +66,11 @@ public class User : AgregateRoot
         PhotoUrl = photoUrl;
     }
 
+    public void SetProvider(string provider)
+    {
+        Provider = provider;
+    }
+
     public void SetVerificationToken(string verificationToken)
     {
         Against.NullOrEmpty(verificationToken, nameof(verificationToken));
@@ -78,5 +83,17 @@ public class User : AgregateRoot
         Against.Default(verifiedAt, nameof(verifiedAt));
 
         VerifiedAt = verifiedAt;
+    }
+
+    public void Update(string firstName, string lastName, string companyName, Email email)
+    {
+        Against.NullOrEmpty(firstName, nameof(firstName));
+        Against.NullOrEmpty(lastName, nameof(lastName));
+        Against.NullOrEmpty(email, nameof(email));
+
+        FirstName = firstName;
+        LastName = lastName;
+        CompanyName = companyName;
+        Email = email;
     }
 }

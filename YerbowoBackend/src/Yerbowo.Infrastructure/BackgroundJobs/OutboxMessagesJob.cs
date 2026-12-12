@@ -28,7 +28,7 @@ internal sealed class OutboxMessagesJob(
         }
     }
 
-    private async Task ProcessOutboxMessages(CancellationToken cancellationToken)
+    internal async Task ProcessOutboxMessages(CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<YerbowoContext>();

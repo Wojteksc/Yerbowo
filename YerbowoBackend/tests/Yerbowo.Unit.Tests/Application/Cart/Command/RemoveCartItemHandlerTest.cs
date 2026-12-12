@@ -2,93 +2,91 @@
 
 public class RemoveCartItemHandlerTest
 {
+    private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly Product _productDb;
     private readonly CartProductItemDto _cartProductItem;
-
-    Guid ProductId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-    private IStringLocalizer<SharedResource> _localizer;
+    private readonly Guid _productId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private readonly Guid _subcategoryId = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    private readonly Guid _categoryId = Guid.Parse("20000000-0000-0000-0000-000000000001");
 
     public RemoveCartItemHandlerTest()
     {
         _localizer = StringLocalizerFactory.Create();
 
-        _cartProductItem = new CartProductItemDto
-        {
-            Id = ProductId,
-            Code = "code",
-            Name = "name",
-            Description = "description",
-            Price = 34m,
-            OldPrice = 34m,
-            Stock = 10,
-            State = ProductState.None,
-            Image = "image.png",
-            Slug = "name".ToSlug()
-        };
+        var category = new Category(_categoryId, "Test Category", "Description", "category-image.png");
+        var subcategory = new Subcategory(_subcategoryId, _categoryId, "Test Subcategory", "Description", "sub-image.png");
+        ProductMother.AttachCategory(subcategory, category);
+
+        _productDb = ProductMother.Valid(id: _productId, subcategoryId: _subcategoryId, stock: 10);
+        ProductMother.AttachSubcategory(_productDb, subcategory);
+
+        _cartProductItem = _productDb.ToCartItemDto();
     }
 
     [Fact]
-    public async Task Should_RemoveProductFromCart()
+    public async Task Given_ProductInCart_When_RemoveProduct_Then_ProductRemoved()
     {
-        var request = new RemoveCartItemCommand(ProductId);
-
-        var cartProducts = new List<CartItemDto>
+        var command = RemoveCartItemCommandMother.Valid(id: _productId);
+        var existingCartProducts = new List<CartItemDto>
         {
-            new CartItemDto
-            {
-                Product = _cartProductItem,
-                Quantity = 1,
-            }
+            CartItemDtoMother.Valid(_cartProductItem, 1)
         };
-
         var expectedCartProducts = new List<CartItemDto>();
 
-        var sessionMock = SessionMockHelper.SetupSession(SessionKeys.CartSession, cartProducts);
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+        var productRepositoryMock = new Mock<IProductRepository>();
+        productRepositoryMock
+            .Setup(x => x.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>()))
+            .ReturnsAsync(new List<Product>());
 
-        var result = await handler.Handle(request, CancellationToken.None);
+        var sessionMock = SessionMockHelper.SetupSession(
+            SessionKeys.CartSession,
+            existingCartProducts);
+        var handler = CreateHandler(productRepositoryMock, sessionMock);
 
-        result.Items.Should().BeEquivalentTo(expectedCartProducts);
-        sessionMock.Verify(x => x.Set(SessionKeys.CartSession, It.IsAny<byte[]>()), Times.Once);
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.Items.Should().BeEmpty(because: "cart should be empty after removal");
+        VerifySessionSaved(sessionMock, expectedCartProducts);
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_When_ProductDoesNotExistInCart(string culture)
+    public async Task Given_ProductNotInCart_When_RemoveProduct_Then_ThrowsProductNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.ProductNotFound];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.ProductNotFound);
 
-        Guid productId = Guid.Parse("99999999-9999-9999-9999-999999999999");
-        var request = new RemoveCartItemCommand(productId);
-
-        var cartProducts = new List<CartItemDto>
+        var command = RemoveCartItemCommandMother.WithId(Guid.NewGuid());
+        var existingCartProducts = new List<CartItemDto>
         {
-            new CartItemDto
-            {
-                Product = _cartProductItem,
-                Quantity = 1,
-            }
+            CartItemDtoMother.Valid(_cartProductItem, 1)
         };
 
-        var sessionMock = SessionMockHelper.SetupSession(SessionKeys.CartSession, cartProducts);
-        var httpContextAccessor = HttpContextAccessorFactory.Create(sessionMock);
-        var handler = CreateHandler(httpContextAccessor);
+        var sessionMock = SessionMockHelper.SetupSession(
+            SessionKeys.CartSession,
+            existingCartProducts);
+        var handler = CreateHandler(new Mock<IProductRepository>(), sessionMock, localizer);
 
-        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
-            () => handler.Handle(request, CancellationToken.None));
+        var act = async () => await handler.Handle(command, CancellationToken.None);
 
-        exception.Message.Should().Be(expectedMessage);
-        sessionMock.Verify(s => s.Set(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never());
+        var exception = await act.Should().ThrowAsync<ProductNotFoundException>(because: "non-existing product should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifySessionNotSaved(sessionMock);
     }
 
-    private RemoveCartItemHandler CreateHandler(HttpContextAccessor httpContextAccessor)
-    {
-        return new RemoveCartItemHandler(
-            httpContextAccessor,
-            AutoMapperConfig.Initialize(),
-            _localizer);
-    }
+    private RemoveCartItemHandler CreateHandler(
+        Mock<IProductRepository> productRepositoryMock,
+        Mock<ISession> sessionMock,
+        IStringLocalizer<SharedResource>? localizer = null) =>
+        new RemoveCartItemHandler(
+            HttpContextAccessorFactory.Create(sessionMock),
+            productRepositoryMock.Object,
+            localizer ?? _localizer);
+
+    private static void VerifySessionSaved(Mock<ISession> sessionMock, IEnumerable<CartItemDto> expectedProducts) =>
+        SessionMockHelper.VerifyCartSaved(sessionMock, expectedProducts);
+
+    private void VerifySessionNotSaved(Mock<ISession> sessionMock) =>
+        sessionMock.Verify(s => s.Set(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
 }

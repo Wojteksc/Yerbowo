@@ -29,7 +29,7 @@ public class ProductsController(IRequestDispatcher dispatcher) : ApiControllerBa
     public async Task<ActionResult<Guid>> Create(Guid userId, CreateProductCommand command)
     {
         Guid productId = await dispatcher.ExecuteCommand(command);
-        return CreatedAtRoute(nameof(Get), new { id = productId }, productId);
+        return CreatedAtAction(nameof(Get), new { slug = command.Name.ToSlug() }, productId);
     }
 
     [HttpPut("{id}")]

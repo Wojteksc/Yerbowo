@@ -5,40 +5,67 @@ public class GetUserByIdHandlerTest
     private readonly Mock<IUserRepository> _userRepositoryMock;
     private readonly GetUserByIdHandler _handler;
 
-    private Guid UserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-
     public GetUserByIdHandlerTest()
     {
-        _userRepositoryMock = new();
-
-        _handler = new GetUserByIdHandler(
-            _userRepositoryMock.Object,
-            AutoMapperConfig.Initialize());
+        _userRepositoryMock = new Mock<IUserRepository>();
+        _handler = new GetUserByIdHandler(_userRepositoryMock.Object);
     }
 
     [Fact]
-    public async Task Should_ReturnUserCorrectly()
+    public async Task Given_ExistingUser_When_GetById_Then_ReturnsUserDetailsDto()
     {
-        var user = new User(UserId, "firstName", "lastName", "email@email.com");
+        var userId = Guid.NewGuid();
+        var user = UserMother.Valid(id: userId, firstName: "John", lastName: "Doe", email: "john.doe@example.com");
 
-        var userQuery = new GetUserByIdQuery(UserId);
+        SetupGetUser(userId, user);
 
-        var userDetailsDto = new UserDetailsDto()
-        {
-            Id = UserId,
-            FirstName = "firstName",
-            LastName = "lastName",
-            Email = "email@email.com",
-            Role = "user"
-        };
+        var request = new GetUserByIdQuery(userId, userId);
+        var result = await _handler.Handle(request, CancellationToken.None);
 
-        _userRepositoryMock
-            .Setup(x => x.GetAsync(userQuery.UserId))
-            .ReturnsAsync(user);
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(userId);
+        result.FirstName.Should().Be("John");
+        result.LastName.Should().Be("Doe");
+        result.Email.Should().Be("john.doe@example.com");
+        result.Role.Should().Be("user");
 
-        var result = await _handler.Handle(userQuery, CancellationToken.None);
-
-        result.Should().BeEquivalentTo(userDetailsDto);
+        VerifyGetUserCalledOnce(userId);
     }
+
+    [Fact]
+    public async Task Given_NonExistingUser_When_GetById_Then_ReturnsNull()
+    {
+        var userId = Guid.NewGuid();
+
+        SetupGetUser(userId, null);
+
+        var request = new GetUserByIdQuery(userId, Guid.NewGuid());
+        var result = await _handler.Handle(request, CancellationToken.None);
+
+        result.Should().BeNull();
+
+        VerifyGetUserCalledOnce(userId);
+    }
+
+    [Fact]
+    public async Task Given_UserBelongingToAnotherUser_When_GetById_Then_ReturnsNull()
+    {
+        var userId = Guid.NewGuid();
+        var user = UserMother.Valid(id: userId);
+
+        SetupGetUser(userId, user);
+
+        var request = new GetUserByIdQuery(userId, Guid.NewGuid());
+        var result = await _handler.Handle(request, CancellationToken.None);
+
+        result.Should().BeNull(because: "user belonging to another user must not be exposed");
+
+        VerifyGetUserCalledOnce(userId);
+    }
+
+    private void SetupGetUser(Guid userId, User? user) =>
+        _userRepositoryMock.Setup(x => x.GetAsync(userId)).ReturnsAsync(user);
+
+    private void VerifyGetUserCalledOnce(Guid userId) =>
+        _userRepositoryMock.Verify(x => x.GetAsync(userId), Times.Once);
 }

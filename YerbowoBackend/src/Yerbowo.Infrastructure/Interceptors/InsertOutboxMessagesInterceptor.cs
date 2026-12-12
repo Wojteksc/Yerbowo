@@ -32,12 +32,17 @@ public class InsertOutboxMessagesInterceptor : SaveChangesInterceptor
             .Select(domainEvent => new OutboxMessage
             {
                 Type = domainEvent.GetType().Name,
-                Content = JsonSerializer.Serialize(domainEvent),
-                CreatedAt = dateNow,
-                UpdatedAt = dateNow
+                Content = JsonSerializer.Serialize(domainEvent)
             })
         .ToList();
 
         context.Set<OutboxMessage>().AddRange(outboxMessages);
+
+        foreach (var message in outboxMessages)
+        {
+            var entry = context.Entry(message);
+            entry.Property(nameof(BaseEntity.CreatedAt)).CurrentValue = dateNow;
+            entry.Property(nameof(BaseEntity.UpdatedAt)).CurrentValue = dateNow;
+        }
     }
 }

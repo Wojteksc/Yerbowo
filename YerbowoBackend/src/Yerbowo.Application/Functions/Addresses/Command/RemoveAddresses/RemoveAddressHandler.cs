@@ -8,7 +8,7 @@ public class RemoveAddressHandler(
     {
         var address = await addressRepository.GetAsync(request.Id);
 
-        if (address == null || address.IsRemoved)
+        if (address == null || address.IsRemoved || address.UserId != request.RequestingUserId)
         {
             throw new AddressNotFoundException(localizer);
         }

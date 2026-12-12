@@ -2,78 +2,109 @@
 
 public static class HttpClientHelper
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public static async Task<TReturn> GetAsync<TReturn>(this HttpClient httpClient, string requestUri)
     {
-        var response = await httpClient.GetAsync(requestUri);
+        using var response = await httpClient.GetAsync(requestUri);
 
-        VerifyResponse(response);
+        await EnsureSuccessAsync(response, requestUri);
 
-        return await DeserializeObject<TReturn>(response);
+        return await response.ReadAsAsync<TReturn>();
     }
 
-    public static async Task<HttpResponseMessage> PutAsync<TBody>(this HttpClient httpClient, string requestUri, TBody body)
+    public static async Task<HttpResponseMessage> PutAsync<TBody>(
+        this HttpClient httpClient,
+        string requestUri,
+        TBody body)
     {
-        HttpRequestMessage requestMessage = CreateRequestMessage(body);
+        using var request = CreateRequest(HttpMethod.Put, requestUri, body);
 
-        var response = await httpClient.PutAsync(requestUri, requestMessage.Content);
+        var response = await httpClient.SendAsync(request);
 
-        VerifyResponse(response);
+        await EnsureSuccessAsync(response, requestUri);
 
         return response;
     }
 
-    public static async Task<HttpResponseMessage> PostAsync<TBody>(this HttpClient httpClient, string requestUri, TBody body)
+    public static async Task<HttpResponseMessage> PostAsync<TBody>(
+        this HttpClient httpClient,
+        string requestUri,
+        TBody body)
     {
-        var requestMessage = CreateRequestMessage(body);
+        using var request = CreateRequest(HttpMethod.Post, requestUri, body);
 
-        var response = await httpClient.PostAsync(requestUri, requestMessage.Content);
+        var response = await httpClient.SendAsync(request);
 
-        VerifyResponse(response);
+        await EnsureSuccessAsync(response, requestUri);
 
         return response;
     }
 
-    public static async Task<TReturn> PostAsync<TBody, TReturn>(this HttpClient httpClient, string requestUri, TBody body)
+    public static async Task<TReturn> PostAsync<TBody, TReturn>(
+        this HttpClient httpClient,
+        string requestUri,
+        TBody body)
     {
-        var requestMessage = CreateRequestMessage(body);
+        using var request = CreateRequest(HttpMethod.Post, requestUri, body);
+        using var response = await httpClient.SendAsync(request);
 
-        var response = await httpClient.PostAsync(requestUri, requestMessage.Content);
+        await EnsureSuccessAsync(response, requestUri);
 
-        VerifyResponse(response);
-
-        return await DeserializeObject<TReturn>(response);
+        return await response.ReadAsAsync<TReturn>();
     }
 
-    private static HttpRequestMessage CreateRequestMessage<TBody>(TBody body)
+    public static async Task<HttpResponseMessage> SendJsonAsync<TBody>(
+        this HttpClient httpClient,
+        HttpMethod method,
+        string requestUri,
+        TBody body)
     {
-        return new HttpRequestMessage()
+        using var request = CreateRequest(method, requestUri, body);
+
+        return await httpClient.SendAsync(request);
+    }
+
+    public static async Task<TReturn> ReadAsAsync<TReturn>(this HttpResponseMessage response)
+    {
+        if (response.StatusCode == HttpStatusCode.NoContent)
+            return default!;
+
+        string content = await response.Content.ReadAsStringAsync();
+
+        if (string.IsNullOrWhiteSpace(content))
+            return default!;
+
+        return JsonSerializer.Deserialize<TReturn>(content, JsonOptions)
+            ?? throw new InvalidOperationException(
+                $"Response body could not be deserialized to {typeof(TReturn).Name}.");
+    }
+
+    public static async Task EnsureSuccessAsync(this HttpResponseMessage response, string requestUri)
+    {
+        if (response.IsSuccessStatusCode)
+            return;
+
+        string body = await response.Content.ReadAsStringAsync();
+
+        throw new HttpRequestException(
+            $"Request to '{requestUri}' failed with {(int)response.StatusCode} " +
+            $"({response.StatusCode}). Response body: {body}",
+            inner: null,
+            response.StatusCode);
+    }
+
+    private static HttpRequestMessage CreateRequest<TBody>(
+        HttpMethod method,
+        string requestUri,
+        TBody body) => new(method, requestUri)
         {
-            Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json")
+            Content = new StringContent(
+                JsonSerializer.Serialize(body),
+                Encoding.UTF8,
+                "application/json")
         };
-    }
-
-    private static void VerifyResponse(HttpResponseMessage response)
-    {
-        if (!response.IsSuccessStatusCode)
-            throw new Exception(response.StatusCode.ToString());
-    }
-
-    private static async Task<TReturn> DeserializeObject<TReturn>(HttpResponseMessage httpResponseMessage)
-    { 
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            Converters = { new EmptyStringToNullConverter() }
-        };
-
-        string responseString = await httpResponseMessage.Content.ReadAsStringAsync();
-
-        if(httpResponseMessage.StatusCode == HttpStatusCode.NoContent && 
-            string.IsNullOrEmpty(responseString))
-        {
-            return default(TReturn);
-        }
-
-        return JsonSerializer.Deserialize<TReturn>(responseString, options);
-    }
 }

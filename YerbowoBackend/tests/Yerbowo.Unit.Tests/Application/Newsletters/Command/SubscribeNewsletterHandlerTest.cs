@@ -2,125 +2,114 @@
 
 public class SubscribeNewsletterHandlerTest
 {
-	private readonly Mock<INewsletterRepository> _newsletterRepositoryMock;
-
-    private readonly Newsletter _newsletter;
+    private readonly Mock<INewsletterRepository> _newsletterRepositoryMock;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly SubscribeNewsletterHandler _handler;
 
-    private IStringLocalizer<SharedResource> _localizer;
-
-    Guid NewsletterId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-
     public SubscribeNewsletterHandlerTest()
-	{
-        _newsletterRepositoryMock = new();
-
+    {
+        _newsletterRepositoryMock = new Mock<INewsletterRepository>();
         _localizer = StringLocalizerFactory.Create();
-
-        _handler = new SubscribeNewsletterHandler(
-			_newsletterRepositoryMock.Object,
-            _localizer);
-
-		_newsletter = Newsletter.Create(NewsletterId, "test@test.com", "token");
+        _handler = new SubscribeNewsletterHandler(_newsletterRepositoryMock.Object, _localizer);
     }
 
     [Fact]
-    public async Task Should_SubscribeNewsletter()
-	{
-		Newsletter newsletter = null;
-
-        var request = new SubscribeNewsletterCommand("test@test.com", "token");
-
-        var expectedNewsletter = Newsletter.Create(NewsletterId, "test@test.com", "token");
-		expectedNewsletter.Subscribe();
-
-		_newsletterRepositoryMock
-			.Setup(x => x.GetAsync(request.Email))
-			.ReturnsAsync(_newsletter);
-
-		_newsletterRepositoryMock
-			.Setup(x => x.UpdateAsync(It.IsAny<Newsletter>()))
-			.Callback<Newsletter>(n => newsletter = n);
-
-		await _handler.Handle(request, default);
-
-		_newsletterRepositoryMock.Verify(x => x.GetAsync(request.Email), Times.Once());
-		_newsletterRepositoryMock.Verify(x => x.UpdateAsync(newsletter), Times.Once());
-        newsletter.Should().BeEquivalentTo(expectedNewsletter, 
-			options => options
-			.Excluding(x => x.VerifiedAt));
-
-		newsletter.Should().NotBeNull();
-    }
-
-    [Theory]
-    [InlineData("en-US")]
-    [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenNewsletterDoesNotExist(string culture)
-	{
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.NewsletterNotFound];
-
-        var request = new SubscribeNewsletterCommand("incorrectEmail@test.com", "token");
-
-        _newsletterRepositoryMock
-            .Setup(x => x.GetAsync(request.Email))
-            .ReturnsAsync((Newsletter)null);
-
-        Func<Task> act = () => _handler.Handle(request, It.IsAny<CancellationToken>());
-
-        var exception = await Assert.ThrowsAsync<NewsletterNotFoundException>(act);
-        exception.Message.Should().Be(expectedMessage);
-
-        _newsletterRepositoryMock.Verify(x => x.GetAsync(request.Email), Times.Once());
-        _newsletterRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<Newsletter>()), Times.Never());
-    }
-
-    [Theory]
-    [InlineData("en-US")]
-    [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenNewsletterHasIncorrectToken(string culture)
+    public async Task Given_ExistingNewsletterWithValidToken_When_Subscribe_Then_SubscribesNewsletter()
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.InvalidToken];
+        var newsletter = NewsletterMother.Valid();
+        var request = SubscribeNewsletterCommandMother.Valid(email: newsletter.Email.Value, token: newsletter.VerificationToken);
 
-        var request = new SubscribeNewsletterCommand("test@test.com", "incorrectToken");
+        SetupGetNewsletter(newsletter);
 
-        _newsletterRepositoryMock
-            .Setup(x => x.GetAsync(request.Email))
-            .ReturnsAsync(_newsletter);
+        await _handler.Handle(request, CancellationToken.None);
 
-        Func<Task> act = () => _handler.Handle(request, It.IsAny<CancellationToken>());
-
-        var exception = await Assert.ThrowsAsync<InvalidTokenException>(act);
-        exception.Message.Should().Be(expectedMessage);
-
-        _newsletterRepositoryMock.Verify(x => x.GetAsync(request.Email), Times.Once());
-        _newsletterRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<Newsletter>()), Times.Never());
+        VerifyGetNewsletterCalledOnce(request.Email);
+        VerifyNewsletterUpdated(newsletter);
+        newsletter.VerifiedAt.Should().NotBeNull(because: "newsletter should be subscribed");
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenEmailWasConfirmed(string culture)
+    public async Task Given_NonExistingNewsletter_When_Subscribe_Then_ThrowsNewsletterNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.EmailWasAlreadyConfirmed];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.NewsletterNotFound);
+        var handler = new SubscribeNewsletterHandler(_newsletterRepositoryMock.Object, localizer);
 
-        var request = new SubscribeNewsletterCommand("test@test.com", "token");
+        var request = SubscribeNewsletterCommandMother.Valid(email: "nonexistent@test.com");
 
-        _newsletter.Subscribe();
+        SetupGetNewsletterNotFound(request.Email);
 
-        _newsletterRepositoryMock
-            .Setup(x => x.GetAsync(request.Email))
-            .ReturnsAsync(_newsletter);
+        var act = async () => await handler.Handle(request, CancellationToken.None);
 
-        Func<Task> act = () => _handler.Handle(request, It.IsAny<CancellationToken>());
-
-        var exception = await Assert.ThrowsAsync<EmailWasAlreadyConfirmedException>(act);
-        exception.Message.Should().Be(expectedMessage);
-
-        _newsletterRepositoryMock.Verify(x => x.GetAsync(request.Email), Times.Once());
-        _newsletterRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<Newsletter>()), Times.Never());
+        var exception = await act.Should().ThrowAsync<NewsletterNotFoundException>(because: "non-existing newsletter should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyNewsletterNotUpdated();
     }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("pl-PL")]
+    public async Task Given_InvalidToken_When_Subscribe_Then_ThrowsInvalidTokenException_WithLocalizedMessage(string culture)
+    {
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.InvalidToken);
+        var handler = new SubscribeNewsletterHandler(_newsletterRepositoryMock.Object, localizer);
+
+        var newsletter = NewsletterMother.Valid();
+        var request = SubscribeNewsletterCommandMother.Valid(email: newsletter.Email.Value, token: "wrong-token");
+
+        SetupGetNewsletter(newsletter);
+
+        var act = async () => await handler.Handle(request, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<InvalidTokenException>(because: "invalid token should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyNewsletterNotUpdated();
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("pl-PL")]
+    public async Task Given_AlreadySubscribedNewsletter_When_Subscribe_Then_ThrowsEmailWasAlreadyConfirmedException_WithLocalizedMessage(string culture)
+    {
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.EmailWasAlreadyConfirmed);
+        var handler = new SubscribeNewsletterHandler(_newsletterRepositoryMock.Object, localizer);
+
+        var newsletter = NewsletterMother.Subscribed();
+        var request = SubscribeNewsletterCommandMother.Valid(email: newsletter.Email.Value, token: newsletter.VerificationToken);
+
+        SetupGetNewsletter(newsletter);
+
+        var act = async () => await handler.Handle(request, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<EmailWasAlreadyConfirmedException>(because: "already subscribed newsletter should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyNewsletterNotUpdated();
+    }
+
+    
+
+    private void SetupGetNewsletter(Newsletter newsletter) =>
+        _newsletterRepositoryMock.Setup(x => x.GetAsync(newsletter.Email.Value)).ReturnsAsync(newsletter);
+
+    private void SetupGetNewsletterNotFound(string email) =>
+        _newsletterRepositoryMock.Setup(x => x.GetAsync(email)).ReturnsAsync((Newsletter?)null);
+
+    private void VerifyGetNewsletterCalledOnce(string email) =>
+        _newsletterRepositoryMock.Verify(x => x.GetAsync(email), Times.Once);
+
+    private void VerifyGetNewsletterNotFetched() =>
+        _newsletterRepositoryMock.Verify(x => x.GetAsync(It.IsAny<string>()), Times.Never);
+
+    private void VerifyNewsletterUpdated(Newsletter newsletter) =>
+        _newsletterRepositoryMock.Verify(x => x.UpdateAsync(newsletter), Times.Once);
+
+    private void VerifyNewsletterNotUpdated() =>
+        _newsletterRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<Newsletter>()), Times.Never);
+
+    private void VerifyNewsletterNotFound() =>
+        _newsletterRepositoryMock.Verify(x => x.GetAsync(It.IsAny<Email>()), Times.Never);
 }

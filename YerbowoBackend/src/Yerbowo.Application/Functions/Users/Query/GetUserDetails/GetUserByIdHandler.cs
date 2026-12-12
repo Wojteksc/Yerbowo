@@ -1,13 +1,15 @@
 ﻿namespace Yerbowo.Application.Functions.Users.Query.GetUserDetails;
 
 public class GetUserByIdHandler(
-	IUserRepository userRepository, 
-	IMapper mapper) : IQueryHandler<GetUserByIdQuery, UserDetailsDto>
+	IUserRepository userRepository) : IQueryHandler<GetUserByIdQuery, UserDetailsDto?>
 {
-    public async Task<UserDetailsDto> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
+    public async Task<UserDetailsDto?> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
 	{
-		var user = await userRepository.GetAsync(request.UserId);
+		var user = await userRepository.GetAsync(request.Id);
 
-		return mapper.Map<UserDetailsDto>(user);
+		if (user is null || user.Id != request.RequestingUserId)
+			return null;
+
+		return user.ToDetailsDto();
 	}
 }

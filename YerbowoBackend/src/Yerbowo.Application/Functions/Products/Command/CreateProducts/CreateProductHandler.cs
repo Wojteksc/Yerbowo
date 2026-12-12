@@ -10,17 +10,8 @@ public class CreateProductHandler(
 		if (await productRepository.ExistsAsync(request.Name.ToSlug()))
 			throw new ProductNameIsAlreadyExistsException(localizer);
 
-		var product = new Product(
-			idGenerator.Generate(),
-			request.SubcategoryId,
-			request.Code,
-			request.Name,
-			request.Description,
-			request.Price,
-			0,
-			request.Stock,
-			request.State,
-			request.Image);
+        var slug = request.Name.ToSlug();
+		var product = request.ToEntity(idGenerator.Generate(), request.SubcategoryId, slug);
 
 		await productRepository.AddAsync(product);
 

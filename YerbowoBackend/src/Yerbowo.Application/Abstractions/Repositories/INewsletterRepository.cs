@@ -2,5 +2,5 @@
 
 public interface INewsletterRepository : IDbEntityRepository<Newsletter>
 {
-    Task<Newsletter> GetAsync(string email);
+    Task<Newsletter> GetAsync(Email email);
 }

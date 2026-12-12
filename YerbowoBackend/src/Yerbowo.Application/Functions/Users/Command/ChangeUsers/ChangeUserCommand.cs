@@ -4,6 +4,9 @@ public record ChangeUserCommand : ICommand, ICommandIdentity
 {
     public Guid Id { get; init; }
 
+    [JsonIgnore]
+    public Guid RequestingUserId { get; init; }
+
     [Required(ErrorMessage = "Imię jest wymagane")]
     public string FirstName { get; init; }
 

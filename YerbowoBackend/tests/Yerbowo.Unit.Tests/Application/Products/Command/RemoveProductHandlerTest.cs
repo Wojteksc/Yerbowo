@@ -3,93 +3,81 @@
 public class RemoveProductHandlerTest
 {
     private readonly Mock<IProductRepository> _productRepositoryMock;
+    private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly RemoveProductHandler _handler;
-    private readonly Product _product;
-
-    private IStringLocalizer<SharedResource> _localizer;
-
-    private Guid ProductId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    private Guid SubcategoryId = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    private readonly Guid _productId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private readonly Guid _subcategoryId = Guid.Parse("10000000-0000-0000-0000-000000000001");
 
     public RemoveProductHandlerTest()
     {
-        _productRepositoryMock = new();
-
+        _productRepositoryMock = new Mock<IProductRepository>();
         _localizer = StringLocalizerFactory.Create();
-
-        _handler = new RemoveProductHandler(
-            _productRepositoryMock.Object,
-            StringLocalizerFactory.Create());
-
-        _product = new Product(
-            ProductId,
-            SubcategoryId,
-            "Code",
-            "Name of the product",
-            "Description",
-            36,
-            0,
-            20,
-            ProductState.New,
-            "Image.png");
+        _handler = new RemoveProductHandler(_productRepositoryMock.Object, _localizer);
     }
 
     [Fact]
-    public async Task Should_RemoveProductCorrectly()
+    public async Task Given_ExistingProduct_When_HandlerExecuted_Then_RemovesProduct()
     {
-        var request = new RemoveProductCommand(ProductId);
-        var addresses = new List<Product>();
+        var product = ProductMother.Valid(id: _productId);
+        var request = RemoveProductCommandMother.Valid(id: _productId);
 
-        _productRepositoryMock
-            .Setup(x => x.GetAsync(request.Id))
-            .ReturnsAsync(_product);
-        _productRepositoryMock
-            .Setup(x => x.RemoveAsync(_product))
-            .Callback<Product>(a => addresses.Add(a));
+        SetupProductFound(product);
 
         await _handler.Handle(request, CancellationToken.None);
 
-        _productRepositoryMock.Verify(x => x.RemoveAsync(_product), Times.Once());
-        addresses.Should().AllBeEquivalentTo(_product);
+        VerifyProductRemoved(product);
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenProductIsNull(string culture)
+    public async Task Given_NonExistingProduct_When_HandlerExecuted_Then_ThrowsProductNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.ProductNotFound];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.ProductNotFound);
+        var handler = new RemoveProductHandler(_productRepositoryMock.Object, localizer);
 
-        var request = new RemoveProductCommand(Guid.Parse("99999999-9999-9999-9999-999999999999"));
+        var request = RemoveProductCommandMother.Valid(id: Guid.NewGuid());
 
-        _productRepositoryMock
-            .Setup(x => x.GetAsync(request.Id))
-            .Returns(Task.FromResult<Product>(null));
+        SetupProductNotFound(request.Id);
 
-        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(() => _handler.Handle(request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _productRepositoryMock.Verify(x => x.RemoveAsync(It.IsAny<Product>()), Times.Never);
+        var act = async () => await handler.Handle(request, CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<ProductNotFoundException>(because: "non-existing product should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyProductNotRemoved();
     }
 
     [Theory]
     [InlineData("en-US")]
     [InlineData("pl-PL")]
-    public async Task Should_ThrowException_WhenProductIsRemoved(string culture)
+    public async Task Given_AlreadyRemovedProduct_When_HandlerExecuted_Then_ThrowsProductNotFoundException_WithLocalizedMessage(string culture)
     {
-        Thread.CurrentThread.CurrentUICulture = new CultureInfo(culture);
-        string expectedMessage = _localizer[Localizations.ProductNotFound];
+        var localizer = StringLocalizerFactory.CreateForCulture(culture);
+        var expectedMessage = ExpectedLocalizedMessage.For(culture, Localizations.ProductNotFound);
+        var handler = new RemoveProductHandler(_productRepositoryMock.Object, localizer);
 
-        _product.IsRemoved = true;
+        var product = ProductMother.Removed(id: _productId);
+        var request = RemoveProductCommandMother.Valid(id: _productId);
 
-        var request = new RemoveProductCommand(ProductId);
+        SetupProductFound(product);
 
-        _productRepositoryMock
-            .Setup(x => x.GetAsync(request.Id))
-            .ReturnsAsync(_product);
+        var act = async () => await handler.Handle(request, CancellationToken.None);
 
-        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(() => _handler.Handle(request, CancellationToken.None));
-        exception.Message.Should().Be(expectedMessage);
-        _productRepositoryMock.Verify(x => x.RemoveAsync(It.IsAny<Product>()), Times.Never);
+        var exception = await act.Should().ThrowAsync<ProductNotFoundException>(because: "already removed product should throw");
+        exception.Which.Message.Should().Be(expectedMessage, because: "message should be localized");
+        VerifyProductNotRemoved();
     }
+
+    private void SetupProductFound(Product product) =>
+        _productRepositoryMock.Setup(x => x.GetAsync(_productId)).ReturnsAsync(product);
+
+    private void SetupProductNotFound(Guid id) =>
+        _productRepositoryMock.Setup(x => x.GetAsync(id)).ReturnsAsync((Product?)null);
+
+    private void VerifyProductRemoved(Product product) =>
+        _productRepositoryMock.Verify(x => x.RemoveAsync(product), Times.Once);
+
+    private void VerifyProductNotRemoved() =>
+        _productRepositoryMock.Verify(x => x.RemoveAsync(It.IsAny<Product>()), Times.Never);
 }

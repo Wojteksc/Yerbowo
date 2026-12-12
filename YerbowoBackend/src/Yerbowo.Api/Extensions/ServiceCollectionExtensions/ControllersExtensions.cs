@@ -5,7 +5,11 @@ public static class ControllersExtensions
     public static void AddControllersOptions(this IServiceCollection services)
     {
         services
-            .AddControllers(opt => opt.OutputFormatters.RemoveType<StringOutputFormatter>())
+            .AddControllers(opt =>
+            {
+                opt.OutputFormatters.RemoveType<StringOutputFormatter>();
+                opt.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+            })
             .AddJsonOptions(opt =>
             {
                 opt.JsonSerializerOptions.WriteIndented = true;

@@ -2,7 +2,7 @@ parameters:
   - name: buildConfiguration
     default: 'Release'
   - name: dotnetSdkVersion
-    default: '10.x'
+    default: '11.x'
 
 stages:
 - stage: Backend
@@ -60,17 +60,23 @@ stages:
                 --settings "$(Build.SourcesDirectory)\YerbowoBackend\.runsettings" `
                 --results-directory "$coverageDir\unit"
 
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
               dotnet test "$(Build.SourcesDirectory)\YerbowoBackend\tests\Yerbowo.Integration.Tests\Yerbowo.Integration.Tests.csproj" `
                 --no-build `
                 --configuration $(buildConfiguration) `
                 --settings "$(Build.SourcesDirectory)\YerbowoBackend\.runsettings" `
                 --results-directory "$coverageDir\integration"
+
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                 
               dotnet test "$(Build.SourcesDirectory)\YerbowoBackend\tests\Yerbowo.Architecture.Tests\Yerbowo.Architecture.Tests.csproj" `
                 --no-build `
                 --configuration $(buildConfiguration) `
                 --settings "$(Build.SourcesDirectory)\YerbowoBackend\.runsettings" `
                 --results-directory "$coverageDir\architecture"
+
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         - task: DotNetCoreCLI@2
           displayName: 'Install ReportGenerator'

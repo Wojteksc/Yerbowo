@@ -1,14 +1,15 @@
 namespace Yerbowo.Integration.Tests.Web.Controllers;
 
-public class CartControllerTest(WebApplicationFactory<Startup> factory) : ApiTestBase(factory)
+[Collection(IntegrationTestCollection.Name)]
+public class CartControllerTest(IntegrationTestFixture fixture) : ApiTestBase(fixture)
 {
-    private TestProducts _products;
+    private TestProducts _products = null!;
 
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
 
-        var productSeeder = new ProductSeeder(_scope);
+        var productSeeder = new ProductSeeder(ScopeFactory);
 
         _products = new TestProducts(
             AddProduct: await productSeeder.SeedAsync(
@@ -54,11 +55,29 @@ public class CartControllerTest(WebApplicationFactory<Startup> factory) : ApiTes
     }
 
     [Fact]
-    public async Task AddProduct_Should_ReturnStatusCodeOk()
+    public async Task GetCart_Should_ReturnEmptyCart()
+    {
+        var cart = await GetCartAsync();
+
+        cart.Items.Should().BeEmpty();
+        cart.Sum.Should().Be(0m);
+        cart.TotalItems.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AddProduct_Should_ReturnCartWithProduct()
     {
         var response = await PostAsync(_products.AddProduct, quantity: 1);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var cart = await GetCartAsync();
+
+        cart.Items.Should().ContainSingle();
+        cart.Items[0].Product.Id.Should().Be(_products.AddProduct);
+        cart.Items[0].Quantity.Should().Be(1);
+        cart.TotalItems.Should().Be(1);
+        cart.Sum.Should().Be(29.99m);
     }
 
     [Fact]
@@ -66,32 +85,40 @@ public class CartControllerTest(WebApplicationFactory<Startup> factory) : ApiTes
     {
         await PostAsync(_products.AddProduct, quantity: 1);
         await PostAsync(_products.RemoveProduct, quantity: 3);
+
         await DeleteAsync(_products.AddProduct);
 
-        var cart = await GetAsync();
+        var cart = await GetCartAsync();
 
         cart.Items.Should().ContainSingle();
+        cart.Items[0].Product.Id.Should().Be(_products.RemoveProduct);
+        cart.Items[0].Quantity.Should().Be(3);
+        cart.TotalItems.Should().Be(3);
+        cart.Sum.Should().Be(119.97m);
     }
 
     [Fact]
     public async Task AddThreeTheSameProducts_Should_ReturnThreeQuantity()
     {
-        int quantity = 1;
-        int total = 3;
+        const int quantity = 1;
+        const int total = 3;
 
         await PostAsync(_products.MultipleQuantity, quantity);
         await PostAsync(_products.MultipleQuantity, quantity);
         await PostAsync(_products.MultipleQuantity, quantity);
 
-        var cart = await GetAsync();
+        var cart = await GetCartAsync();
 
+        cart.Items.Should().ContainSingle();
         cart.Items[0].Quantity.Should().Be(total);
+        cart.TotalItems.Should().Be(total);
+        cart.Sum.Should().Be(59.97m);
     }
 
     [Fact]
     public async Task AddTheSameThreeProducts_And_DeleteThem_Should_ReturnEmptyCart()
     {
-        int quantity = 1;
+        const int quantity = 1;
 
         await PostAsync(_products.DeleteAll, quantity);
         await PostAsync(_products.DeleteAll, quantity);
@@ -99,82 +126,198 @@ public class CartControllerTest(WebApplicationFactory<Startup> factory) : ApiTes
 
         await DeleteAsync(_products.DeleteAll);
 
-        var cart = await GetAsync();
+        var cart = await GetCartAsync();
 
         cart.Items.Should().BeEmpty();
+        cart.TotalItems.Should().Be(0);
+        cart.Sum.Should().Be(0m);
     }
 
     [Fact]
     public async Task AddTheSameProductManyTimesWithDifferentQuantities_ShouldReturnCorrectQuantity()
     {
-        int firstQuantity = 3;
-        int secondQuantity = 2;
-        int thirdQuantity = 5;
-        int totalQuantity = firstQuantity + secondQuantity + thirdQuantity;
+        const int firstQuantity = 3;
+        const int secondQuantity = 2;
+        const int thirdQuantity = 5;
+        const int totalQuantity = firstQuantity + secondQuantity + thirdQuantity;
 
         await PostAsync(_products.DifferentQuantities, firstQuantity);
         await PostAsync(_products.DifferentQuantities, secondQuantity);
         await PostAsync(_products.DifferentQuantities, thirdQuantity);
 
-        var cart = await GetAsync();
+        var cart = await GetCartAsync();
 
+        cart.Items.Should().ContainSingle();
         cart.Items[0].Quantity.Should().Be(totalQuantity);
+        cart.TotalItems.Should().Be(totalQuantity);
+        cart.Sum.Should().Be(599.90m);
     }
 
     [Fact]
-    public async Task UpdateProduct_ShouldWorkCorrectly()
+    public async Task UpdateProduct_Should_UpdateQuantity()
     {
-        int expectedQuantity = 4;
+        const int expectedQuantity = 4;
 
         await PostAsync(_products.UpdateProduct, 3);
         await PutAsync(_products.UpdateProduct, expectedQuantity);
 
-        var cart = await GetAsync();
+        var cart = await GetCartAsync();
 
+        cart.Items.Should().ContainSingle();
         cart.Items[0].Quantity.Should().Be(expectedQuantity);
+        cart.TotalItems.Should().Be(expectedQuantity);
+        cart.Sum.Should().Be(279.96m);
     }
 
     [Fact]
-    public async Task RemoveProduct_Should_ReturnStatusCodeOk()
+    public async Task RemoveProduct_Should_ReturnEmptyCart()
     {
         await PostAsync(_products.RemoveStatusCode, quantity: 1);
 
-        var responseDelete = await DeleteAsync(_products.RemoveStatusCode);
+        var response = await DeleteAsync(_products.RemoveStatusCode);
 
-        responseDelete.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var cart = await GetCartAsync();
+
+        cart.Items.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task OverStock_Should_ThrowError()
+    public async Task GetTotalCartProducts_Should_ReturnTotalQuantity()
     {
-        Func<Task> func = async () =>
-            await PostAsync(_products.OverStock, quantity: 9999999);
+        await PostAsync(_products.MultipleQuantity, 2);
+        await PostAsync(_products.AddProduct, 3);
 
-        await Assert.ThrowsAsync<Exception>(func);
+        int total = await Client.GetAsync<int>("api/cart/totalCartProducts");
+
+        total.Should().Be(5);
     }
 
-    private async Task<CartDto> GetAsync()
+    [Fact]
+    public async Task UpdateProductAboveStock_Should_ReturnBadRequest()
     {
-        return await _httpClient.GetAsync<CartDto>("/api/cart");
+        await PostAsync(_products.OverStock, 1);
+
+        var response = await PutAsync(_products.OverStock, 9_999_999);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("cart_stock_exceeeded");
+
+        var cart = await GetCartAsync();
+
+        cart.Items.Should().ContainSingle();
+        cart.Items[0].Quantity.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task UpdateProductNotInCart_Should_ReturnBadRequest()
+    {
+        var response = await PutAsync(_products.AddProduct, 1);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("product_not_found");
+    }
+
+    [Fact]
+    public async Task OverStock_Should_ReturnBadRequest()
+    {
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/cart",
+            new AddCartItemCommand(_products.OverStock, 9_999_999));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("cart_stock_exceeeded");
+    }
+
+    [Fact]
+    public async Task RemoveProductNotInCart_Should_ReturnBadRequest()
+    {
+        var response = await DeleteAsync(_products.AddProduct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("product_not_found");
+    }
+
+    [Fact]
+    public async Task AddMissingProduct_Should_ReturnBadRequest()
+    {
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/cart",
+            new AddCartItemCommand(Guid.NewGuid(), 1));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("product_not_found");
+    }
+
+    [Fact]
+    public async Task AddProductWithNonPositiveQuantity_Should_ReturnBadRequest()
+    {
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Post,
+            "api/cart",
+            new AddCartItemCommand(_products.AddProduct, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.ReadAsAsync<ApiError>();
+
+        error.Code.Should().Be("cart_stock_is_incorrect");
+    }
+
+    [Fact]
+    public async Task UpdateProductWithMismatchedRouteId_Should_ReturnBadRequest()
+    {
+        await PostAsync(_products.UpdateProduct, 1);
+
+        var response = await Client.SendJsonAsync(
+            HttpMethod.Put,
+            $"api/cart/{_products.AddProduct}",
+            new ChangeCartItemCommand(Guid.NewGuid(), 2));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private async Task<CartDto> GetCartAsync()
+    {
+        return await Client.GetAsync<CartDto>("api/cart");
     }
 
     private async Task<HttpResponseMessage> PutAsync(Guid productId, int quantity)
     {
-        return await _httpClient.PutAsync(
+        return await Client.SendJsonAsync(
+            HttpMethod.Put,
             $"api/cart/{productId}",
             new ChangeCartItemCommand(productId, quantity));
     }
 
     private async Task<HttpResponseMessage> PostAsync(Guid productId, int quantity)
     {
-        return await _httpClient.PostAsync(
+        return await Client.PostAsync(
             "api/cart",
             new AddCartItemCommand(productId, quantity));
     }
 
     private async Task<HttpResponseMessage> DeleteAsync(Guid productId)
     {
-        return await _httpClient.DeleteAsync($"/api/cart/{productId}");
+        return await Client.DeleteAsync($"api/cart/{productId}");
     }
 
     private sealed record TestProducts(

@@ -14,6 +14,11 @@ public static class TestHostFactory
                 {
                     RemoveHostedService<DatabaseInitializerJob>(services);
                     RemoveHostedService<OutboxMessagesJob>(services);
+
+                    services.RemoveAll<IEmailClient>();
+                    services.AddSingleton<FakeEmailClient>();
+                    services.AddSingleton<IEmailClient>(provider =>
+                        provider.GetRequiredService<FakeEmailClient>());
                 })
                 .UseEnvironment(environment)
                 .ConfigureAppConfiguration(configureAppConfiguration);

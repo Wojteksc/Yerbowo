@@ -6,22 +6,7 @@ public class CreateAddressHandler(
 {
     public async Task<Guid> Handle(CreateAddressCommand request, CancellationToken cancellationToken)
     {
-        var address = new Address(
-            idGenerator.Generate(),
-            request.UserId,
-            request.Alias,
-            request.FirstName,
-            request.LastName,
-            request.Street,
-            request.BuildingNumber,
-            request.ApartmentNumber,
-            request.Place,
-            request.PostCode,
-            request.Phone,
-            request.Email,
-            request.Nip,
-            request.Company
-        );
+        var address = request.ToEntity(idGenerator.Generate(), request.RequestingUserId);
 
         await addressRepository.AddAsync(address);
 

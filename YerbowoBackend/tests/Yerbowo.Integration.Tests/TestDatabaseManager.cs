@@ -2,15 +2,15 @@
 
 public sealed class TestDatabaseManager : IAsyncDisposable
 {
-    private readonly MsSqlContainer _container = new MsSqlBuilder()
-        .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
-        .WithCleanUp(true)
-        .WithName($"sql-server-integration-test-{Guid.NewGuid()}")
-        .Build();
+    private readonly string _containerConnectionString;
+    private string? _databaseName;
 
-    private string _databaseName;
+    public TestDatabaseManager(string containerConnectionString)
+    {
+        _containerConnectionString = containerConnectionString;
+    }
 
-    public string ConnectionString { get; private set; }
+    public string ConnectionString { get; private set; } = string.Empty;
 
     public static async Task EnsureCreatedAsync(IServiceProvider serviceProvider)
     {
@@ -24,99 +24,44 @@ public sealed class TestDatabaseManager : IAsyncDisposable
 
     public async Task StartAsync()
     {
-        await _container.StartAsync();
+        _databaseName = "Yerbowo_Test_" + Guid.NewGuid().ToString("N");
+        ConnectionString = BuildConnectionString(_databaseName);
 
-        var masterBuilder = new SqlConnectionStringBuilder(
-            _container.GetConnectionString())
-        {
-            InitialCatalog = "master"
-        };
+        await using var masterConnection = new SqlConnection(BuildConnectionString("master"));
+        await masterConnection.OpenAsync();
 
-        using (var masterConn = new SqlConnection(masterBuilder.ConnectionString))
-        {
-            int attempts = 0;
-            Exception lastEx = null;
+        await using var createCommand = masterConnection.CreateCommand();
+        createCommand.CommandText = $"CREATE DATABASE [{_databaseName}]";
 
-            while (attempts < 10)
-            {
-                try
-                {
-                    await masterConn.OpenAsync();
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    lastEx = ex;
-                    attempts++;
-                    await Task.Delay(1000);
-                }
-            }
-
-            if (!masterConn.State.HasFlag(ConnectionState.Open))
-            {
-                throw new InvalidOperationException(
-                    "Unable to connect to SQL Server in container.",
-                    lastEx);
-            }
-
-            _databaseName = "Yerbowo_Test_" + Guid.NewGuid().ToString("N");
-
-            using var createCmd = masterConn.CreateCommand();
-            createCmd.CommandText = $"CREATE DATABASE [{_databaseName}]";
-
-            await createCmd.ExecuteNonQueryAsync();
-        }
-
-        var testBuilder = new SqlConnectionStringBuilder(
-            _container.GetConnectionString())
-        {
-            InitialCatalog = _databaseName
-        };
-
-        ConnectionString = testBuilder.ConnectionString;
+        await createCommand.ExecuteNonQueryAsync();
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (string.IsNullOrWhiteSpace(_databaseName))
+            return;
+
         try
         {
-            if (!string.IsNullOrWhiteSpace(_databaseName))
-            {
-                try
-                {
-                    var masterBuilder = new SqlConnectionStringBuilder(
-                        _container.GetConnectionString())
-                    {
-                        InitialCatalog = "master"
-                    };
+            await using var masterConnection = new SqlConnection(BuildConnectionString("master"));
+            await masterConnection.OpenAsync();
 
-                    using var masterConn =
-                        new SqlConnection(masterBuilder.ConnectionString);
+            await using var dropCommand = masterConnection.CreateCommand();
+            dropCommand.CommandText =
+                $"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " +
+                $"DROP DATABASE [{_databaseName}];";
 
-                    await masterConn.OpenAsync();
-
-                    using var dropCmd = masterConn.CreateCommand();
-
-                    dropCmd.CommandText =
-                        $"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " +
-                        $"DROP DATABASE [{_databaseName}];";
-
-                    await dropCmd.ExecuteNonQueryAsync();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine(
-                        $"Error while dropping test database {_databaseName}: {ex.Message}");
-                }
-            }
-
-            await _container.StopAsync();
-            await _container.DisposeAsync();
+            await dropCommand.ExecuteNonQueryAsync();
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                $"Error while disposing db container: {ex.Message}");
+            Console.WriteLine($"Error while dropping test database {_databaseName}: {ex.Message}");
         }
     }
+
+    private string BuildConnectionString(string databaseName)
+        => new SqlConnectionStringBuilder(_containerConnectionString)
+        {
+            InitialCatalog = databaseName
+        }.ConnectionString;
 }

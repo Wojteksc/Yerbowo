@@ -43,7 +43,7 @@ public class DbEntityRepository<TEntity> : IDbEntityRepository<TEntity> where TE
 
     public virtual Task RemoveAsync(TEntity entity)
     {
-        entity.IsRemoved = true;
+        entity.Remove();
 
         return Task.CompletedTask;
     }
