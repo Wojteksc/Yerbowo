@@ -1,14 +1,17 @@
-html, body {
-  height: 100%;
-  margin: 0;
-}
-
 .page-wrapper {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
 }
 
-.app-container {
+.site-header {
+  position: relative;
+  z-index: 100;
+  background-color: var(--color-surface);
+}
+
+.site-main {
   flex: 1;
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-6);
 }

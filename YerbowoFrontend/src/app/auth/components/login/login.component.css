@@ -1,34 +1,71 @@
-.header-crossed {
-  width: 100%; 
-  text-align: center; 
-  border-bottom: 1px solid #000; 
-  line-height: 0.1em;
-  margin: 10px 0 20px; 
-} 
+.login-card {
+  max-width: 520px;
+}
 
-.header-crossed span { 
-   background:#fff; 
-   padding:0 10px; 
+.auth-title {
+  margin-bottom: var(--space-4);
+}
+
+.auth-form {
+  gap: var(--space-3);
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.header-crossed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.header-crossed::before,
+.header-crossed::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border);
+}
+
+.header-crossed span {
+  padding: 0 var(--space-1);
+  background-color: var(--color-surface);
 }
 
 .subgrid-social-login {
   display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 }
 
-@media only screen and (max-width: 500px) {
-  .grid-area-center {
-    grid-area: center;
-    justify-self: center;
-  }
+.google-signin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
 
-  .subgrid-social-login {
-    grid-template-columns: auto;
-  }
+.auth-switch {
+  margin: var(--space-5) 0 0;
+  font-size: 0.92rem;
+  color: var(--color-muted);
+  text-align: center;
+}
 
-  .loginBtn--google {
-    margin-top: 10px;
-    padding-right: 31px;
-  }
+.auth-switch a {
+  font-weight: 700;
 }

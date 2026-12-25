@@ -90,6 +90,16 @@ describe('ProductService', () => {
     });
   });
 
+  it('should omit the subcategory param when browsing a whole category', () => {
+    service.getProducts(1, 10, 'yerba-mate').subscribe();
+
+    const req = httpMock.expectOne(req => req.method === 'GET' && req.url === `${environment.apiUrl}products`);
+    expect(req.request.params.get('category')).toBe('yerba-mate');
+    expect(req.request.params.has('subcategory')).toBeFalse();
+
+    req.flush([]);
+  });
+
   it('should return an empty result when the response body is null', () => {
     service.getProducts().subscribe(res => {
       expect(res.result).toEqual([]);

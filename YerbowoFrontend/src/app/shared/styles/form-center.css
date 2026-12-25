@@ -1,59 +1,92 @@
+/* Shared form layout (mobile-first). */
 .grid {
-    margin-top: 3%;
-    display: grid;
-    grid-template-areas: 
-      "left center right";
-    grid-template-rows: auto;
-    grid-template-columns: repeat(3, auto);
-  }
-  
-  .grid-area-center {
-    grid-area: center;
-    justify-self: stretch;
-  }
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
 
-  .grid-items-center {
-    justify-items: center;
-  }
+.grid-area-center {
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 40px);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
 
-  .grid-item-right {
-    justify-self: right;
-  }
+.grid-items-center {
+  justify-items: stretch;
+}
 
-  .grid-item-left {
-    justify-self: left;
-  }
+.grid-item-right,
+.grid-item-left,
+.grid-item-center {
+  justify-self: stretch;
+}
 
-  .grid-item-center {
-    justify-self: center;
-  }
+.subgrid-col-1,
+.subgrid-col-2,
+.subgrid-col-2-auto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+}
 
-  .subgrid-col-1 {
-    display: grid;
-    grid-template-columns: minmax(100px, auto);
-    column-gap: 15px;
-  }
-  
+.subgrid-col-1 .input-text,
+.subgrid-col-1 .input-text-small,
+.subgrid-col-2 .input-text,
+.subgrid-col-2 .input-text-small,
+.subgrid-col-2-auto .input-text,
+.subgrid-col-2-auto .input-text-small {
+  margin: 0;
+}
+
+.full-row {
+  grid-column: 1 / -1;
+}
+
+.right-side {
+  grid-column: 1 / -1;
+}
+
+.right-side p {
+  margin-bottom: var(--space-2);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: stretch;
+}
+
+.text-danger {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 700px) {
   .subgrid-col-2 {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 15px;
+    grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .subgrid-col-2 > .label,
+  .subgrid-col-2 > .label-small {
+    align-self: center;
+  }
+
+  .right-side {
+    grid-column: 2 / 3;
   }
 
   .subgrid-col-2-auto {
-    display: grid;
     grid-template-columns: auto auto;
-    column-gap: 15px;
   }
-  
-  .full-row {
-    grid-column: 1/3;
+
+  .form-actions {
+    justify-content: flex-end;
   }
-  
-  .right-side {
-    grid-column: 2/3;
-  }
-  
-  .text-danger {
-    grid-column: 1/3;
-  }
+}

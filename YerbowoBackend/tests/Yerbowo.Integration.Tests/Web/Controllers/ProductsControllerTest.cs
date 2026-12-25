@@ -99,6 +99,47 @@ public class ProductsControllerTest(IntegrationTestFixture fixture) : ApiTestBas
     }
 
     [Fact]
+    public async Task GetProductsByCategoryWithoutSubcategory_Should_ReturnProductsFromAllSubcategories()
+    {
+        var categorySeeder = new CategorySeeder(ScopeFactory);
+        var subcategorySeeder = new SubcategorySeeder(ScopeFactory);
+        var productSeeder = new ProductSeeder(ScopeFactory);
+
+        var yerbaMateCategoryId = await categorySeeder.SeedAsync(
+            name: "Yerba Mate",
+            description: "Test category Yerba Mate",
+            image: "yerba-mate.png");
+        var mocneSubcategoryId = await subcategorySeeder.SeedAsync(
+            categoryId: yerbaMateCategoryId,
+            name: "Mocne");
+
+        await productSeeder.SeedAsync(
+            code: "PRODUCT-PAGING-004",
+            name: "Product Paging 4",
+            price: 40m,
+            subcategoryId: mocneSubcategoryId);
+
+        var response = await Client.GetAsync(
+            "api/products?category=yerba-mate&pageNumber=1&pageSize=20");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var products = await response.ReadAsAsync<List<ProductCardDto>>();
+
+        products.Should().HaveCount(4);
+        products.Should().OnlyContain(product => product.CategorySlug == "yerba-mate");
+        products.Select(product => product.SubcategorySlug).Distinct()
+            .Should().BeEquivalentTo(new[] { "klasyczne", "mocne" });
+
+        var pagination = GetPagination(response);
+
+        pagination.CurrentPage.Should().Be(1);
+        pagination.ItemsPerPage.Should().Be(20);
+        pagination.TotalCount.Should().Be(4);
+        pagination.TotalPages.Should().Be(1);
+    }
+
+    [Fact]
     public async Task GetProductsSecondPage_Should_ReturnRemainingProducts()
     {
         const int pageSize = 2;

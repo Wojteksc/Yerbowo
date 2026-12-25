@@ -32,6 +32,17 @@ describe('ProductListResolver', () => {
     expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'herbata', 'zielona');
   });
 
+  it('should allow browsing a whole category without a subcategory', async () => {
+    const categoryRoute = { params: { category: 'yerba-mate' } } as unknown as ActivatedRouteSnapshot;
+    const products = { result: [] } as PaginatedResult<ProductCard[]>;
+    productService.getProducts.and.returnValue(of(products));
+
+    const result = await firstValueFrom(resolver.resolve(categoryRoute));
+
+    expect(result).toBe(products);
+    expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'yerba-mate', undefined);
+  });
+
   it('should show an error and navigate home when loading fails', async () => {
     productService.getProducts.and.returnValue(throwError(() => 'error'));
 

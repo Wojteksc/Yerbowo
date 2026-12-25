@@ -7,13 +7,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { of, throwError } from 'rxjs';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
 describe('AddressEditComponent', () => {
   let component: AddressEditComponent;
   let fixture: ComponentFixture<AddressEditComponent>;
   let addressServiceSpy: jasmine.SpyObj<AddressService>;
   let alertifySpy: jasmine.SpyObj<AlertifyService>;
-  let routerSpy: jasmine.SpyObj<Router>;
+  let routerSpy: jasmine.Spy;
   let authServiceStub: Partial<AuthService>;
 
   const mockAddress = {
@@ -36,19 +37,17 @@ describe('AddressEditComponent', () => {
   beforeEach(async () => {
     addressServiceSpy = jasmine.createSpyObj('AddressService', ['updateAddress']);
     alertifySpy = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     authServiceStub = {
       decodedToken: { sub: 123 }
     };
 
     await TestBed.configureTestingModule({
-      declarations: [AddressEditComponent],
+      declarations: [AddressEditComponent, AccountTabsComponent],
       imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
         UntypedFormBuilder,
         { provide: AddressService, useValue: addressServiceSpy },
         { provide: AlertifyService, useValue: alertifySpy },
-        { provide: Router, useValue: routerSpy },
         { 
           provide: ActivatedRoute, 
           useValue: {
@@ -60,6 +59,7 @@ describe('AddressEditComponent', () => {
       ]
     }).compileComponents();
 
+    routerSpy = spyOn(TestBed.inject(Router), 'navigate');
     fixture = TestBed.createComponent(AddressEditComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -104,7 +104,7 @@ describe('AddressEditComponent', () => {
     tick();
 
     expect(alertifySpy.success).toHaveBeenCalledWith('Pomyślnie zapisano zmiany.');
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/moje-konto/adresy']);
+    expect(routerSpy).toHaveBeenCalledWith(['/moje-konto/adresy']);
   }));
 
   it('should show error message if updateAddress fails', fakeAsync(() => {
@@ -115,6 +115,6 @@ describe('AddressEditComponent', () => {
     tick();
 
     expect(alertifySpy.error).toHaveBeenCalledWith(errorMsg);
-    expect(routerSpy.navigate).not.toHaveBeenCalled();
+    expect(routerSpy).not.toHaveBeenCalled();
   }));
 });

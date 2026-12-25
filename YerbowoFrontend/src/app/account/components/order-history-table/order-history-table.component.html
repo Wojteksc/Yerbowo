@@ -1,51 +1,69 @@
-<br>
-<h5 class="back-button" [routerLink]="'/moje-konto'">
-  <span class="fa fa-arrow-circle-left fa-fw"></span>Powrót do twojego konta
-</h5>
-<h3 class="text-center">Historia zamówień</h3>
-<br>
-<div class="grid-order-history-table">
-  <div class="grid-item-full-row"></div>		 		
-  <div class="grid-area-center-column grid-item-number">
-    Numer zamówienia
-  </div>
-  <div class="grid-area-center-column grid-item-images">
-    Zamówione produkty
-  </div>
-  <div class="grid-area-center-column grid-item-date">
-    Data złożenia zamówienia
-  </div>
-  <div class="grid-area-center-column grid-item-value">
-    Wartość
-  </div>
-  <div class="grid-area-center-column grid-item-status">
-    Status
+<section class="account-page">
+  <app-account-tabs></app-account-tabs>
+
+  <header class="page-header">
+    <h1 class="page-title">Historia zamówień</h1>
+  </header>
+
+  <div class="empty-state" *ngIf="orders.length === 0">
+    <i class="fa fa-history order-empty-icon" aria-hidden="true"></i>
+    <h2>Brak zamówień</h2>
+    <p>Nie masz jeszcze żadnych zamówień.</p>
+    <a class="btn-submit" [routerLink]="['/']">Przejdź do sklepu</a>
   </div>
 
-  <div class="grid-item-full-row"></div>
-  <ng-container *ngFor="let order of orders">
-    <div class="ignore-subgrid row-hover" [routerLink]="['/moje-konto/zamowienia/', order.id]">
-      <div class="grid-area-center-cell grid-item-number grid-item-number-data">
-        {{order.id}}
-      </div>
-      <div class="grid-item-images">
-        <ng-container *ngFor="let image of order.productImages">
-          <div class="grid-item-image-container">
-            <img src="assets/images/products/yerba/{{image.name}}">
-            <div class="image-quantity"><span class="circle-quantity">{{image.quantity}} szt.</span></div>
-          </div>
-        </ng-container>
-      </div>
-      <div class="grid-area-center-cell grid-item-date">
-        {{order.date}}
-      </div>
-      <div class="grid-area-center-cell grid-item-value">
-        {{order.total}} zł
-      </div>
-      <div class="grid-area-center-cell grid-item-status">
-        <b>{{order.status}}</b>
-      </div>
-      <div class="grid-item-full-row"></div>	
+  <div class="order-table" *ngIf="orders.length > 0">
+    <div class="order-list-header" aria-hidden="true">
+      <span>Numer zamówienia</span>
+      <span>Zamówione produkty</span>
+      <span>Data złożenia</span>
+      <span>Wartość</span>
+      <span>Status</span>
     </div>
-  </ng-container>
-</div>
+
+    <div class="order-list">
+      <a
+        class="order-card ignore-subgrid"
+        *ngFor="let order of orders"
+        [routerLink]="['/moje-konto/zamowienia/', order.id]"
+        [attr.aria-label]="'Zobacz szczegóły zamówienia numer ' + order.id"
+      >
+        <div class="order-cell order-number">
+          <span class="order-label">Numer zamówienia</span>
+          <span class="grid-item-number-data">{{ order.id }}</span>
+        </div>
+
+        <div class="order-cell order-images grid-item-images">
+          <span class="order-label">Zamówione produkty</span>
+          <div class="order-images-list">
+            <div class="grid-item-image-container" *ngFor="let image of order.productImages">
+              <img
+                src="assets/images/products/yerba/{{ image.name }}"
+                [alt]="'Produkt z zamówienia: ' + image.name"
+                loading="lazy"
+              />
+              <span class="image-quantity">
+                <span class="circle-quantity">{{ image.quantity }} szt.</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="order-cell order-date grid-item-date">
+          <span class="order-label">Data złożenia</span>
+          <span>{{ order.date }}</span>
+        </div>
+
+        <div class="order-cell order-value grid-item-value">
+          <span class="order-label">Wartość</span>
+          <span>{{ order.total }} zł</span>
+        </div>
+
+        <div class="order-cell order-status grid-item-status">
+          <span class="order-label">Status</span>
+          <b>{{ order.status }}</b>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>

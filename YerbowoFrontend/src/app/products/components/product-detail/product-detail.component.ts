@@ -17,6 +17,8 @@ export class ProductDetailComponent implements OnInit {
   productForm: UntypedFormGroup;
   @Output() onCountCart = new EventEmitter<any>();
   totalCartProducts: any;
+  categorySlug = '';
+  subcategorySlug = '';
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -31,12 +33,29 @@ export class ProductDetailComponent implements OnInit {
       this.initForm();
     });
 
+    this.activatedRoute.params?.subscribe(params => {
+      this.categorySlug = params['category'] || '';
+      this.subcategorySlug = params['subcategory'] || '';
+    });
+
     window.scrollTo(0, 0);
 
     this.dataService.cartTotal$.subscribe(total => {
       this.totalCartProducts = total;
       this.onCountCart.emit(total);
     });
+  }
+
+  get categoryLink(): string[] {
+    return this.categorySlug ? ['/sklep', this.categorySlug] : ['/'];
+  }
+
+  get subcategoryLink(): string[] {
+    if (!this.categorySlug || !this.subcategorySlug) {
+      return this.categoryLink;
+    }
+
+    return ['/sklep', this.categorySlug, this.subcategorySlug];
   }
 
   private initForm(): void {

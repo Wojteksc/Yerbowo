@@ -6,6 +6,5 @@ public record PageProductQuery : IQuery<PagedProductCardDto>
 	public int PageSize { get; init; } = 20;
 	[Required]
 	public string Category { get; init; }
-	[Required]
-	public string Subcategory { get; init; }
+	public string? Subcategory { get; init; }
 }

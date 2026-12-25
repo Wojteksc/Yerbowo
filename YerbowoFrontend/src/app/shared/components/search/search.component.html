@@ -1,21 +1,49 @@
-<div class="wrapper-logo">
-      <div id="logo">
-          <a [routerLink]="['/']">
-              <img src="/assets/images/common/yerbowo-logo.png" />
-              
-          </a>
-      </div>
-      <div id="search-top">
-          <div class="subwrapper-search">
-              <input type="search" class="form-control" placeholder="Np. Amanda" />
-              <button type="submit" class="search-button"><i class="fa fa-search" aria-hidden="true"></i></button>
-          </div>
-      </div>
-      <div id="shopping-cart">
-          <a [routerLink]="['/koszyk']">
-              <i class="fa fa-shopping-basket" aria-hidden="true"></i>
-              <span class="basket-title"> Koszyk </span>
-              ({{totalCartProducts}})
-          </a>
-      </div>
+<div class="wrapper-logo app-container">
+  <div class="header-main-row">
+    <button
+      type="button"
+      id="nav-hamburger"
+      class="menu-toggle"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen"
+      aria-controls="mobile-menu"
+      [attr.aria-label]="menuOpen ? 'Zamknij menu' : 'Otwórz menu'"
+    >
+      <i class="fa fa-bars" aria-hidden="true"></i>
+    </button>
+
+    <div id="logo">
+      <a [routerLink]="['/']" aria-label="Yerbowo – strona główna">
+        <img src="/assets/images/common/yerbowo-logo.png" alt="Yerbowo" />
+      </a>
+    </div>
+  </div>
+
+  <div id="search-top">
+    <form class="subwrapper-search" role="search" (submit)="onSearch($event)">
+      <label class="visually-hidden" for="header-search-input">Szukaj produktów</label>
+      <input
+        id="header-search-input"
+        type="search"
+        class="form-control search-input"
+        placeholder="Np. Amanda"
+        autocomplete="off"
+      />
+      <button type="submit" class="search-button" aria-label="Szukaj">
+        <i class="fa fa-search" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+
+  <div id="shopping-cart">
+    <a
+      [routerLink]="['/koszyk']"
+      class="cart-link"
+      [attr.aria-label]="'Koszyk, liczba produktów: ' + totalCartProducts"
+    >
+      <i class="fa fa-shopping-basket" aria-hidden="true"></i>
+      <span class="basket-title">Koszyk</span>
+      <span class="basket-count">({{ totalCartProducts }})</span>
+    </a>
+  </div>
 </div>

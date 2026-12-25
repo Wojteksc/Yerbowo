@@ -9,6 +9,7 @@ import { ProductDetailResolver } from './resolvers/product-detail.resolver';
 const routes: Routes = [
   { path: ':category/:subcategory/:product', component: ProductDetailComponent, resolve: {product: ProductDetailResolver}  },
   { path: ':category/:subcategory', component: ProductListComponent, resolve: {products: ProductListResolver} },
+  { path: ':category', component: ProductListComponent, resolve: {products: ProductListResolver} },
 ];
 
 @NgModule({

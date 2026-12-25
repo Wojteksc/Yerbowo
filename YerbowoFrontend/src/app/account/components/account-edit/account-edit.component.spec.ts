@@ -8,6 +8,7 @@ import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
 describe('AccountEditComponent', () => {
   let component: AccountEditComponent;
@@ -32,7 +33,7 @@ describe('AccountEditComponent', () => {
     mockAlertifyService = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
 
     await TestBed.configureTestingModule({
-      declarations: [AccountEditComponent],
+      declarations: [AccountEditComponent, AccountTabsComponent],
       imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
         UntypedFormBuilder,

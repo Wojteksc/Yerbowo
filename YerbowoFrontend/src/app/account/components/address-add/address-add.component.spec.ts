@@ -7,6 +7,7 @@ import { AuthService } from 'src/app/auth/services/auth.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
 describe('AddressAddComponent', () => {
   let component: AddressAddComponent;
@@ -22,7 +23,7 @@ describe('AddressAddComponent', () => {
     const alertifyServiceMock = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
 
     await TestBed.configureTestingModule({
-      declarations: [AddressAddComponent],
+      declarations: [AddressAddComponent, AccountTabsComponent],
       imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
         UntypedFormBuilder,

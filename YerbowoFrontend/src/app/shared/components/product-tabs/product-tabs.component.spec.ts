@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ProductTabsComponent } from './product-tabs.component';
 import { HomeService } from 'src/app/home/services/home.service';
 import { of, throwError } from 'rxjs';
@@ -88,5 +88,72 @@ describe('ProductTabsComponent', () => {
     expect(component.news).toEqual([]);
     expect(component.recommended).toEqual([]);
     expect(component.promotions).toEqual([]);
+  });
+
+  it('should switch active tab with selectTab', () => {
+    component.selectTab('news');
+    expect(component.activeTab).toBe('news');
+
+    component.selectTab('promotions');
+    expect(component.activeTab).toBe('promotions');
+  });
+
+  it('should handle keyboard navigation between tabs', fakeAsync(() => {
+    const root = fixture.nativeElement as HTMLElement;
+    const dispatchKeydown = (key: string, index: number, shiftKey = false) => {
+      const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true });
+      component.onTabKeydown(event, index);
+      return event;
+    };
+
+    let event = dispatchKeydown('ArrowRight', 0);
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.activeTab).toBe('news');
+    tick();
+    expect(document.activeElement).toBe(root.querySelector('#tab-news'));
+
+    event = dispatchKeydown('ArrowRight', 2);
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.activeTab).toBe('bestsellers');
+    tick();
+    expect(document.activeElement).toBe(root.querySelector('#tab-bestsellers'));
+
+    event = dispatchKeydown('ArrowLeft', 0);
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.activeTab).toBe('promotions');
+    tick();
+    expect(document.activeElement).toBe(root.querySelector('#tab-promotions'));
+
+    event = dispatchKeydown('Home', 2);
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.activeTab).toBe('bestsellers');
+    tick();
+    expect(document.activeElement).toBe(root.querySelector('#tab-bestsellers'));
+
+    event = dispatchKeydown('End', 0);
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.activeTab).toBe('promotions');
+    tick();
+    expect(document.activeElement).toBe(root.querySelector('#tab-promotions'));
+
+    const ignored = dispatchKeydown('Enter', 0);
+    expect(ignored.defaultPrevented).toBeFalse();
+    expect(component.activeTab).toBe('promotions');
+  }));
+
+  it('should switch tabs on click and show empty state when there are no products', () => {
+    homeServiceMock.getProducts.and.returnValue(of({}));
+    component.loadProducts();
+    fixture.detectChanges();
+
+    const tabs: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll('.tab-label');
+    tabs[1].click();
+    fixture.detectChanges();
+
+    expect(component.activeTab).toBe('news');
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#panel-news .empty-state')?.textContent)
+      .toContain('Brak produktów');
   });
 });

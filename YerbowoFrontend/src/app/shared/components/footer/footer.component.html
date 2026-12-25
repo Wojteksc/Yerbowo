@@ -1,60 +1,78 @@
-<div class="footer">
-    <div class="app-container">
-        <div class="wrapper-footer">
-            <div class="newsletter-footer">
-                <input class="footer-toggle" type="checkbox" id="checkbox-newsletter-footer" />
-                <label for="checkbox-newsletter-footer" class="title-subfooter">NEWSLETTER <i class="icon-plus-circled"></i></label>
-                <div class="footer-section-content">
-                    <p>Podaj nam swój email aby otrzymywać informacje o nowościach i promocjach.</p>
-                    <form [formGroup]="newsletterForm" (ngSubmit)="invite()">
-                        <input type="email" placeholder="Twój email"
-                            [ngClass]="{ 'is-invalid': f.email.errors && f.email.touched }"
-                            formControlName="email" 
-                            class="input-text-small">
-                            
-                        <div *ngIf="f.email.touched && f.email.errors" class="invalid-feedback">
-                            <div *ngIf="f.email.errors.required" class="invalid-feedback">Pole 'E-mail' jest wymagane.</div>
-                            <div *ngIf="f.email.errors.email" class="invalid-feedback">Nieprawidłowy format adresu e-mail.</div>
-                        </div>
-                        <input [disabled]="!newsletterForm.valid" type="submit" class="btn-submit" value="Zapisz"/>
-                    </form>
-                    <p>Copyright © 2024 <a style="color: deepskyblue" href="http://www.woytech.net">WoyTech.net</a></p>
-                </div>
+<footer class="footer">
+  <div class="app-container">
+    <div class="wrapper-footer">
+      <section class="footer-section newsletter-footer" aria-labelledby="footer-newsletter-title">
+        <h3 id="footer-newsletter-title" class="title-subfooter">NEWSLETTER</h3>
+        <div class="footer-section-content">
+          <p>Zapisz się i otrzymuj informacje o nowościach oraz promocjach.</p>
+          <form [formGroup]="newsletterForm" (ngSubmit)="invite()" class="newsletter-form" novalidate>
+            <label class="visually-hidden" for="footer-newsletter-email">Twój adres e-mail</label>
+            <input
+              id="footer-newsletter-email"
+              type="email"
+              placeholder="Twój email"
+              autocomplete="email"
+              [ngClass]="{ 'is-invalid': f.email.errors && f.email.touched }"
+              [attr.aria-invalid]="f.email.errors && f.email.touched ? true : null"
+              [attr.aria-describedby]="f.email.touched && f.email.errors ? 'footer-newsletter-error' : null"
+              formControlName="email"
+              class="input-text-small"
+            />
+            <div
+              id="footer-newsletter-error"
+              *ngIf="f.email.touched && f.email.errors"
+              class="footer-error"
+              role="alert"
+            >
+              <div *ngIf="f.email.errors.required">Pole 'E-mail' jest wymagane.</div>
+              <div *ngIf="f.email.errors.email">Nieprawidłowy format adresu e-mail.</div>
             </div>
-            <div class="informations-footer">
-                <input class="footer-toggle" type="checkbox" id="checkbox-informations-footer" />
-                <label for="checkbox-informations-footer" class="title-subfooter">INFORMACJE<i class="icon-plus-circled"></i></label>
-                <div class="footer-section-content">
-                    <ul class="links-footer">
-                        <li><a href="#">Regulamin sklepu</a></li>
-                        <li><a href="#">Kontakt z nami</a></li>
-                        <li><a href="#">O nas</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="help-footer">
-                <input class="footer-toggle" type="checkbox" id="checkbox-title-subfooter" />
-                <label for="checkbox-title-subfooter" class="title-subfooter">POMOC<i class="icon-plus-circled"></i></label>
-                <div class="footer-section-content">
-                    <ul class="links-footer">
-                        <li><a href="#">Dostawa i płatność</a></li>
-                        <li><a href="#">Zwroty i reklamacje</a></li>
-                        <li><a href="#">Program lojalnościowy</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="account-footer">
-                <input class="footer-toggle" type="checkbox" id="checkbox-account-footer" />
-                <label for="checkbox-account-footer" class="title-subfooter">TWOJE KONTO<i class="icon-plus-circled"></i></label>
-                <div class="footer-section-content">
-                    <ul class="links-footer">
-                        <li><a href="#">Twoje konto</a></li>
-                        <li><a href="#">Twoje zamówienia</a></li>
-                        <li><a href="#">Rejestracja</a></li>
-                        <li><a href="#">Logowanie</a></li>
-                    </ul>
-                </div>
-            </div>
+            <button [disabled]="!newsletterForm.valid" type="submit" class="btn-submit newsletter-submit">
+              Zapisz się
+            </button>
+          </form>
         </div>
+      </section>
+
+      <section
+        class="footer-section"
+        *ngFor="let section of linkSections; let i = index"
+        [attr.aria-labelledby]="'footer-heading-' + section.id"
+      >
+        <button
+          *ngIf="isMobile"
+          type="button"
+          class="title-subfooter footer-accordion-toggle"
+          [id]="'footer-heading-' + section.id"
+          (click)="toggleSection(section.id)"
+          [attr.aria-expanded]="isSectionOpen(section.id)"
+          [attr.aria-controls]="'footer-content-' + section.id"
+        >
+          <span>{{ section.title }}</span>
+          <i class="fa fa-angle-down footer-arrow" aria-hidden="true"></i>
+        </button>
+        <h3 *ngIf="!isMobile" class="title-subfooter" [id]="'footer-heading-' + section.id">
+          {{ section.title }}
+        </h3>
+        <div
+          class="footer-section-content"
+          [id]="'footer-content-' + section.id"
+          [class.is-open]="isSectionOpen(section.id)"
+        >
+          <ul class="links-footer">
+            <li *ngFor="let link of section.links">
+              <a [routerLink]="link.link">{{ link.label }}</a>
+            </li>
+          </ul>
+        </div>
+      </section>
     </div>
-</div>
+
+    <div class="footer-bottom">
+      <p>
+        Copyright © 2024
+        <a href="http://www.woytech.net" target="_blank" rel="noopener noreferrer">WoyTech.net</a>
+      </p>
+    </div>
+  </div>
+</footer>

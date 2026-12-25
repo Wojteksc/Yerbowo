@@ -1,5 +1,36 @@
-.address-info-empty {
-    margin-top: 10%;
-    margin-bottom: 20%;
-    color: firebrick;
+.page-header-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.page-header-row .page-title {
+  margin-bottom: var(--space-2);
+  text-align: left;
+}
+
+.address-add-button {
+  width: 100%;
+}
+
+.empty-state-icon {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-size: 2.2rem;
+  color: var(--color-primary-dark);
+}
+
+@media (min-width: 600px) {
+  .page-header-row {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
   }
+
+  .address-add-button {
+    width: auto;
+    flex: 0 0 auto;
+  }
+}

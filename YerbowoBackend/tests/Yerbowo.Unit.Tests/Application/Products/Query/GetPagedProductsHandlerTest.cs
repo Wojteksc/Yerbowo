@@ -110,6 +110,41 @@ public class GetPagedProductsHandlerTest
         VerifyBrowseAsyncCalled(category, subcategory, pageNumber, pageSize);
     }
 
+    [Fact]
+    public async Task Given_ValidCategoryOnlyQuery_When_ProductsExist_Then_ReturnsProductsOfCategory()
+    {
+        var category = "test-category";
+        var pageNumber = 1;
+        var pageSize = 20;
+
+        var categoryEntity = new Category(Guid.NewGuid(), "Test Category", "Description", "category-image.png");
+        var subcategoryEntity = new Subcategory(Guid.NewGuid(), categoryEntity.Id, "Test Subcategory", "Description", "sub-image.png");
+        ProductMother.AttachCategory(subcategoryEntity, categoryEntity);
+
+        var products = new List<Product>
+        {
+            ProductMother.Valid(subcategoryId: subcategoryEntity.Id, name: "Product 1", price: 10m, oldPrice: 15m, state: ProductState.None),
+            ProductMother.Valid(subcategoryId: subcategoryEntity.Id, name: "Product 2", price: 20m, oldPrice: 25m, state: ProductState.Bestseller),
+        };
+
+        var pagedList = PagedList<Product>.Create(products, products.Count, pageNumber, pageSize);
+
+        _productRepositoryMock
+            .Setup(x => x.BrowseAsync(pageNumber, pageSize, category, null))
+            .ReturnsAsync(pagedList);
+
+        var request = new PageProductQuery { PageNumber = pageNumber, PageSize = pageSize, Category = category };
+        var result = await _handler.Handle(request, CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result.TotalCount.Should().Be(2);
+        result.Products.Should().HaveCount(2);
+
+        _productRepositoryMock.Verify(
+            x => x.BrowseAsync(pageNumber, pageSize, category, null),
+            Times.Once);
+    }
+
     private void SetupBrowseAsync(string category, string subcategory, PagedList<Product> pagedList, int pageNumber, int pageSize) =>
         _productRepositoryMock
             .Setup(x => x.BrowseAsync(pageNumber, pageSize, category, subcategory))

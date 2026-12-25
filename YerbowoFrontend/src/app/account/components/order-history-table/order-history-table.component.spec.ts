@@ -5,6 +5,8 @@ import { Observable, of } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Component } from '@angular/core';
+import { AuthService } from 'src/app/auth/services/auth.service';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
 @Component({ template: '' })
 class DummyComponent {}
@@ -39,6 +41,7 @@ describe('OrderHistoryTableComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [
         OrderHistoryTableComponent,
+        AccountTabsComponent,
         DummyComponent
       ],
       imports: [
@@ -47,6 +50,7 @@ describe('OrderHistoryTableComponent', () => {
         ])
       ],
       providers: [
+        { provide: AuthService, useValue: { decodedToken: null } },
         {
           provide: ActivatedRoute,
           useValue: {

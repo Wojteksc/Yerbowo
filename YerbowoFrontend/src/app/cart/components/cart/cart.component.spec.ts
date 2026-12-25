@@ -55,6 +55,19 @@ describe('CartComponent', () => {
     expect(component.cart).toEqual(mockCart);
   });
 
+  it('should render quantity controls with minus, value and plus in order', () => {
+    const control: HTMLElement = fixture.nativeElement.querySelector('.quantity-control');
+    const controls = Array.from(control.children) as HTMLElement[];
+
+    expect(controls.map(el => el.tagName)).toEqual(['BUTTON', 'INPUT', 'BUTTON']);
+    expect(controls[0].textContent?.trim()).toBe('\u2212');
+    expect((controls[1] as HTMLInputElement).value).toBe('2');
+    expect(controls[2].textContent?.trim()).toBe('+');
+    expect(controls[0].getAttribute('aria-label')).toContain('Zmniejsz');
+    expect(controls[1].getAttribute('aria-label')).toContain('Ilość');
+    expect(controls[2].getAttribute('aria-label')).toContain('Zwiększ');
+  });
+
   it('should return true if cart has items', () => {
     component.cart = {
       items: [{

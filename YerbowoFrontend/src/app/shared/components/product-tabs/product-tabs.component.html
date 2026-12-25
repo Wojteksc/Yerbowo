@@ -1,27 +1,90 @@
 <div class="homepage-tabs">
-  <input class="tab-toggle" id="tab1" type="radio" name="tabs" checked>
-  <label for="tab1" class="tab-label">NAJCZĘŚCIEJ KUPOWANE</label>
+  <div class="tabs-nav" role="tablist" aria-label="Polecane produkty">
+    <button
+      type="button"
+      role="tab"
+      class="tab-label"
+      id="tab-bestsellers"
+      aria-controls="panel-bestsellers"
+      [attr.aria-selected]="activeTab === 'bestsellers'"
+      [tabIndex]="activeTab === 'bestsellers' ? 0 : -1"
+      (click)="selectTab('bestsellers')"
+      (keydown)="onTabKeydown($event, 0)"
+    >
+      NAJCZĘŚCIEJ KUPOWANE
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-label"
+      id="tab-news"
+      aria-controls="panel-news"
+      [attr.aria-selected]="activeTab === 'news'"
+      [tabIndex]="activeTab === 'news' ? 0 : -1"
+      (click)="selectTab('news')"
+      (keydown)="onTabKeydown($event, 1)"
+    >
+      NOWOŚCI
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-label"
+      id="tab-promotions"
+      aria-controls="panel-promotions"
+      [attr.aria-selected]="activeTab === 'promotions'"
+      [tabIndex]="activeTab === 'promotions' ? 0 : -1"
+      (click)="selectTab('promotions')"
+      (keydown)="onTabKeydown($event, 2)"
+    >
+      PROMOCJE
+    </button>
+  </div>
 
-  <input class="tab-toggle" id="tab2" type="radio" name="tabs">
-  <label for="tab2" class="tab-label">NOWOŚCI</label>
-
-  <input class="tab-toggle" id="tab3" type="radio" name="tabs">
-  <label for="tab3" class="tab-label">PROMOCJE</label>
-
-  <section id="content1" class="tab-content">
-    <div class="wrapper-products">
+  <section
+    id="panel-bestsellers"
+    class="tab-content"
+    role="tabpanel"
+    aria-labelledby="tab-bestsellers"
+    *ngIf="activeTab === 'bestsellers'"
+  >
+    <div class="wrapper-products" *ngIf="bestsellers.length > 0; else emptyBestsellers">
       <app-product-card *ngFor="let product of bestsellers" [product]="product"></app-product-card>
     </div>
+    <ng-template #emptyBestsellers>
+      <p class="empty-state">Brak produktów w tej sekcji.</p>
+    </ng-template>
   </section>
-  <section id="content2" class="tab-content">
-    <div class="wrapper-products">
-        <app-product-card *ngFor="let product of news" [product]="product"></app-product-card>
+
+  <section
+    id="panel-news"
+    class="tab-content"
+    role="tabpanel"
+    aria-labelledby="tab-news"
+    *ngIf="activeTab === 'news'"
+  >
+    <div class="wrapper-products" *ngIf="news.length > 0; else emptyNews">
+      <app-product-card *ngFor="let product of news" [product]="product"></app-product-card>
     </div>
+    <ng-template #emptyNews>
+      <p class="empty-state">Brak produktów w tej sekcji.</p>
+    </ng-template>
   </section>
-  <section id="content3" class="tab-content">
-    <div class="wrapper-products">
-        <app-product-card *ngFor="let product of promotions" [product]="product"></app-product-card>
+
+  <section
+    id="panel-promotions"
+    class="tab-content"
+    role="tabpanel"
+    aria-labelledby="tab-promotions"
+    *ngIf="activeTab === 'promotions'"
+  >
+    <div class="wrapper-products" *ngIf="promotions.length > 0; else emptyPromotions">
+      <app-product-card *ngFor="let product of promotions" [product]="product"></app-product-card>
     </div>
+    <ng-template #emptyPromotions>
+      <p class="empty-state">Brak produktów w tej sekcji.</p>
+    </ng-template>
   </section>
-  <div style="display:none;" class="loader"></div>
+
+  <div class="loader" *ngIf="isLoading" role="status" aria-label="Ładowanie produktów"></div>
 </div>

@@ -14,7 +14,6 @@ export class AccountOptionListComponent implements OnInit {
     { title: 'Adresy', icon: 'fa-address-book', link: '/moje-konto/adresy' },
     { title: 'Historia zamówień', icon: 'fa-history', link: '/moje-konto/zamowienia' },
     { title: 'Obserwowane', icon: 'fa-star', link: '/moje-konto/obserwowane' },
-    { title: 'Kupony', icon: 'fa-gift', link: '/moje-konto/kupony' },
   ];
 
   constructor() {}

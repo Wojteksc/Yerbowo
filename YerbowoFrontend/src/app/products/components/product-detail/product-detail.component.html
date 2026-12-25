@@ -1,38 +1,78 @@
-<form [formGroup]="productForm" (ngSubmit)="onSubmit()">
+<form [formGroup]="productForm" (ngSubmit)="onSubmit()" class="product-detail-form">
+  <nav class="breadcrumbs" aria-label="Ścieżka nawigacji">
+    <a [routerLink]="['/']">Strona główna</a>
+    <span aria-hidden="true">/</span>
+    <a [routerLink]="categoryLink">{{ product.category }}</a>
+    <span aria-hidden="true">/</span>
+    <a [routerLink]="subcategoryLink">{{ product.subcategory }}</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ product.name }}</span>
+  </nav>
+
   <div class="wrapper-product-details">
-    <img id="product-details-img" [src]="'/assets/images/products/yerba/' + product.image" alt="{{product.name}}">
-    <div id="product-details-info">
-      <h6>{{ product.category }} > {{ product.subcategory }}</h6>
-      <h1>{{ product.name }}</h1>
-      <hr>
-      <div class="subwrapper-product-details-info">
-        <p>Dostępność:</p>
-        <p><strong id="product-details-available">{{ product.stock > 0 ? 'Dostępny' : 'Niedostępny' }} ({{ product.stock }} szt.)</strong></p>
-        <p>Czas wysyłki:</p>
-        <p><strong id="product-details-delivery">3 dni</strong></p>
-        <h2>Cena:</h2>
-        <h2><strong><span id="product-details-price">{{ product.price.toFixed(2) }} zł</span></strong></h2>
-        <label id="product-details-quantity-key" for="product-details-quantity">Ilość: </label>
-        <input
-          id="product-details-quantity"
-          type="number"
-          formControlName="quantity"
-          min="1"
-          [attr.max]="product.stock"
-          (input)="
-            productForm.controls['quantity'].setValue(
-              $event.target.value === '' ? null : +$event.target.value
-            )
-          "
-        />
-        <input id="product-details-id" type="hidden" formControlName="id" />
-      </div>
-      <hr style="border-top: dashed 1px;">
-      <div style="text-align:center">
-        <button type="submit" id="product-addbasket" [disabled]="productForm.invalid">DODAJ DO KOSZYKA</button>
-      </div>
-      <hr style="border-top: dashed 1px;">
+    <div class="product-gallery">
+      <img
+        id="product-details-img"
+        [src]="'/assets/images/products/yerba/' + product.image"
+        [alt]="product.name"
+      />
     </div>
-    <div id="product-details-description" [innerHTML]="product.description"></div>
+
+    <div id="product-details-info" class="product-details-info">
+      <p class="product-category">{{ product.category }} &rsaquo; {{ product.subcategory }}</p>
+      <h1>{{ product.name }}</h1>
+
+      <div class="product-details-row">
+        <p class="meta-label">Dostępność:</p>
+        <p>
+          <strong id="product-details-available" [class.out-of-stock]="product.stock <= 0">
+            {{ product.stock > 0 ? 'Dostępny' : 'Niedostępny' }} ({{ product.stock }} szt.)
+          </strong>
+        </p>
+        <p class="meta-label">Czas wysyłki:</p>
+        <p><strong id="product-details-delivery">3 dni</strong></p>
+      </div>
+
+      <div class="product-price-row">
+        <span class="product-price-label">Cena:</span>
+        <span id="product-details-price">{{ product.price.toFixed(2) }} zł</span>
+      </div>
+
+      <div class="product-purchase-actions">
+        <div class="quantity-row">
+          <label id="product-details-quantity-key" for="product-details-quantity">Ilość:</label>
+          <input
+            id="product-details-quantity"
+            class="quantity-input"
+            type="number"
+            formControlName="quantity"
+            min="1"
+            [attr.max]="product.stock"
+            (input)="
+              productForm.controls['quantity'].setValue(
+                $event.target.value === '' ? null : +$event.target.value
+              )
+            "
+          />
+        </div>
+
+        <button
+          type="submit"
+          id="product-addbasket"
+          class="btn-submit"
+          [disabled]="productForm.invalid || product.stock <= 0"
+        >
+          <i class="fa fa-shopping-basket" aria-hidden="true"></i>
+          {{ product.stock > 0 ? 'Dodaj do koszyka' : 'Niedostępny' }}
+        </button>
+      </div>
+
+      <input id="product-details-id" type="hidden" formControlName="id" />
+    </div>
+
+    <section id="product-details-description" class="product-description" aria-label="Opis produktu">
+      <h2>Opis produktu</h2>
+      <div [innerHTML]="product.description"></div>
+    </section>
   </div>
 </form>

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
 import { ReactiveFormsModule } from '@angular/forms';
+import { RouterTestingModule } from '@angular/router/testing';
 import { NewsletterService } from 'src/app/newsletter/services/newsletter.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { of, throwError } from 'rxjs';
@@ -17,7 +18,7 @@ describe('FooterComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [FooterComponent],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, RouterTestingModule],
       providers: [
         { provide: NewsletterService, useValue: newsletterSpy },
         { provide: AlertifyService, useValue: alertifySpy },
@@ -86,5 +87,45 @@ describe('FooterComponent', () => {
     component.invite();
 
     expect(alertifyServiceSpy.error).toHaveBeenCalledWith(errorMsg);
+  });
+
+  it('should react to media query changes and remove the listener on destroy', () => {
+    const listeners: Array<(event: MediaQueryListEvent) => void> = [];
+    const removeEventListenerSpy = jasmine.createSpy('removeEventListener');
+    const mediaQueryMock = {
+      matches: true,
+      addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) => {
+        listeners.push(listener);
+      },
+      removeEventListener: removeEventListenerSpy,
+    } as unknown as MediaQueryList;
+    spyOn(window, 'matchMedia').and.returnValue(mediaQueryMock);
+
+    const mobileFixture = TestBed.createComponent(FooterComponent);
+    mobileFixture.detectChanges();
+
+    expect(mobileFixture.componentInstance.isMobile).toBeTrue();
+    expect(listeners.length).toBe(1);
+
+    listeners[0]({ matches: false } as MediaQueryListEvent);
+    expect(mobileFixture.componentInstance.isMobile).toBeFalse();
+
+    mobileFixture.destroy();
+    expect(removeEventListenerSpy).toHaveBeenCalled();
+  });
+
+  it('should toggle footer sections only in mobile layout', () => {
+    component.isMobile = false;
+    component.toggleSection('shop');
+    expect(component.isSectionOpen('shop')).toBeTrue();
+
+    component.isMobile = true;
+    expect(component.isSectionOpen('shop')).toBeFalse();
+
+    component.toggleSection('shop');
+    expect(component.isSectionOpen('shop')).toBeTrue();
+
+    component.toggleSection('shop');
+    expect(component.isSectionOpen('shop')).toBeFalse();
   });
 });

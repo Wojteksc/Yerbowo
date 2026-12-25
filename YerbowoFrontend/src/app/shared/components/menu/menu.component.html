@@ -1,91 +1,119 @@
-
-<div class="top-menu">
-    <div id="top-menu-title">MENU</div>
-    <label class="top-menu-plus" for="top-menu-toggle">+</label>
-    <input type="checkbox" id="top-menu-toggle" />
+<div class="top-menu" role="navigation" aria-label="Kategorie produktów">
+  <div class="app-container">
     <ul class="top-menu-items" (click)="clickedMenuItem($event)">
-        <li>
-            <a>YERBA MATE</a>
-            <ul class="top-menu-items-level1">
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'klasyczne']">KLASYCZNE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'z-ziolami']">Z ZIOŁAMI</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'lagodne']">ŁAGODNE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'mocne']">MOCNE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'owocowe']">OWOCOWE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'green']">GREEN</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'wyselekcjonowane']">WYSELEKCJONOWANE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'ekologiczne']">EKOLOGICZNE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'yerba-mate', 'probki']">PRÓBKI</a>
-                </li>
-            </ul>
-        </li>
-        <li>
-            <a>ZESTAWY</a>
-            <ul class="top-menu-items-level1">
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'zestawy', 'prezenty']">PREZENTY</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'zestawy', 'startowe']">STARTOWE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'zestawy', 'dla-yerbaholikow']">DLA YERBAHOLIKÓW</a>
-                </li>
-            </ul>
-        </li>
-        <li>
-            <a>AKCESORIA</a>
-            <ul class="top-menu-items-level1">
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'akcesoria', 'bombille']">BOMBILLE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'akcesoria', 'naczynia']">NACZYNIA</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'akcesoria', 'naczynia ozdobne']">NACZYNIA OZDOBNE</a>
-                </li>
-            </ul>
-        </li>
-        <li>
-            <a>HERBATY</a>
-            <ul class="top-menu-items-level1">
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'herbaty', 'zielone']">ZIELONE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'herbaty', 'czarne']">CZARNE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'herbaty', 'czerwone']">CZERWONE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'herbaty', 'biale']">BIAŁE</a>
-                </li>
-                <li>
-                    <a class="top-menu-items-link" [routerLink]="['/sklep', 'herbaty', 'owocowe']">OWOCOWE</a>
-                </li>
-            </ul>
-        </li>
-        <li>
-            <a>ZIOŁA</a>
-        </li>
+      <li
+        *ngFor="let category of categories; let i = index"
+        class="top-menu-item"
+        [class.open]="openCategory === i"
+      >
+        <ng-container *ngIf="category.children; else singleCategory">
+          <button
+            type="button"
+            class="top-menu-category"
+            [attr.aria-expanded]="openCategory === i"
+            [attr.aria-controls]="'submenu-' + i"
+            (click)="toggleCategory(i)"
+          >
+            {{ category.name }}
+            <i class="fa fa-angle-down top-menu-caret" aria-hidden="true"></i>
+          </button>
+          <ul class="top-menu-items-level1" [id]="'submenu-' + i">
+            <li class="top-menu-all-item">
+              <a
+                class="top-menu-items-link top-menu-all-link"
+                [routerLink]="category.link"
+                [attr.aria-label]="'Wszystkie produkty: ' + category.name"
+              >
+                Wszystkie produkty
+              </a>
+            </li>
+            <li *ngFor="let child of category.children">
+              <a class="top-menu-items-link" [routerLink]="child.link">{{ child.name }}</a>
+            </li>
+          </ul>
+        </ng-container>
+        <ng-template #singleCategory>
+          <a class="top-menu-single" [routerLink]="category.link">{{ category.name }}</a>
+        </ng-template>
+      </li>
     </ul>
+  </div>
 </div>
+
+<div class="drawer-backdrop" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
+
+<aside
+  #drawer
+  id="mobile-menu"
+  class="mobile-drawer"
+  [class.open]="menuOpen"
+  [attr.aria-hidden]="!menuOpen"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Menu sklepowe"
+>
+  <div class="mobile-drawer-header">
+    <span class="mobile-drawer-title">Menu</span>
+    <button
+      #closeButton
+      type="button"
+      class="drawer-close"
+      (click)="closeMenu()"
+      aria-label="Zamknij menu"
+    >
+      <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <nav class="mobile-drawer-nav" aria-label="Menu mobilne">
+    <ul class="drawer-list">
+      <li *ngFor="let category of categories; let i = index">
+        <ng-container *ngIf="category.children; else singleDrawerLink">
+          <button
+            type="button"
+            class="drawer-category"
+            [attr.aria-expanded]="openCategory === i"
+            [attr.aria-controls]="'drawer-submenu-' + i"
+            (click)="toggleCategory(i)"
+          >
+            <span>{{ category.name }}</span>
+            <i class="fa fa-angle-down drawer-caret" aria-hidden="true"></i>
+          </button>
+          <ul
+            class="drawer-sublist"
+            [id]="'drawer-submenu-' + i"
+            [class.open]="openCategory === i"
+          >
+            <li>
+              <a
+                class="top-menu-items-link drawer-all-link"
+                [routerLink]="category.link"
+                [attr.aria-label]="'Wszystkie produkty: ' + category.name"
+                (click)="closeMenu()"
+              >
+                Wszystkie produkty
+              </a>
+            </li>
+            <li *ngFor="let child of category.children">
+              <a class="top-menu-items-link" [routerLink]="child.link" (click)="closeMenu()">
+                {{ child.name }}
+              </a>
+            </li>
+          </ul>
+        </ng-container>
+        <ng-template #singleDrawerLink>
+          <a class="drawer-link" [routerLink]="category.link" (click)="closeMenu()">
+            {{ category.name }}
+          </a>
+        </ng-template>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="mobile-drawer-footer">
+    <a class="drawer-cart-link" [routerLink]="['/koszyk']" (click)="closeMenu()">
+      <i class="fa fa-shopping-basket" aria-hidden="true"></i>
+      Przejdź do koszyka
+    </a>
+  </div>
+</aside>

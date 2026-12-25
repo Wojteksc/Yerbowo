@@ -1,60 +1,62 @@
-/* HOME PAGE TABS */
-
+/* Home page tabs */
 .homepage-tabs {
   margin-top: 40px;
+}
+
+.tabs-nav {
+  margin: 0;
 }
 
 .tab-label {
   display: inline-block;
   margin: 0 0 -1px;
   padding: 15px 25px;
+  font-family: var(--font-body);
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.5;
   text-align: center;
   color: #bbb;
+  white-space: normal;
+  background: transparent;
   border: 1px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s ease;
 }
 
 .tab-label:hover {
   color: #888;
-  cursor: pointer;
 }
 
-.tab-toggle:checked + .tab-label {
+.tab-label[aria-selected='true'] {
   color: #555;
   border: 1px solid #ddd;
   border-top: 2px solid orange;
   border-bottom: 1px solid #fff;
 }
 
-#tab1:checked ~ #content1,
-#tab2:checked ~ #content2,
-#tab3:checked ~ #content3,
-#tab4:checked ~ #content4 {
-  display: block;
+.tab-label:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .tab-content {
-  display: none;
+  display: block;
   padding: 20px 0 0;
   border-top: 1px solid #ddd;
 }
 
-.tab-toggle {
-  display: none;
-}
-
 @media only screen and (max-width: 801px) {
+  .tabs-nav {
+    display: block;
+  }
+
   .tab-label {
-      display: block;
+    display: block;
+    width: 100%;
   }
 
-  .tab-toggle:checked + .tab-label {
-      border-bottom: 2px solid orange;
-  }
-}
-
-@media only screen and (max-width: 600px) {
-  .homepage-tabs {
-      margin-bottom: 150px;
+  .tab-label[aria-selected='true'] {
+    border-bottom: 2px solid orange;
   }
 }

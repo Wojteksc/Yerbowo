@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { SearchComponent } from './search.component';
 import { DataService } from 'src/app/core/services/data.service';
+import { MenuStateService } from 'src/app/shared/services/menu-state.service';
 import { BehaviorSubject } from 'rxjs';
 import { By } from '@angular/platform-browser';
 
@@ -66,5 +67,31 @@ describe('SearchComponent', () => {
     spyOn(component['subscription']!, 'unsubscribe').and.callThrough();
     component.ngOnDestroy();
     expect(component['subscription']!.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('should toggle mobile menu through MenuStateService', () => {
+    const menuState = TestBed.inject(MenuStateService);
+    expect(component.menuOpen).toBeFalse();
+
+    component.toggleMenu();
+
+    expect(menuState.isOpen).toBeTrue();
+    expect(component.menuOpen).toBeTrue();
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('#nav-hamburger');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    component.toggleMenu();
+
+    expect(menuState.isOpen).toBeFalse();
+    expect(component.menuOpen).toBeFalse();
+  });
+
+  it('should prevent default on search submit', () => {
+    const event = new Event('submit', { cancelable: true });
+
+    component.onSearch(event);
+
+    expect(event.defaultPrevented).toBeTrue();
   });
 });

@@ -1,25 +1,43 @@
-<br />
-<hr />
-<h1 style="text-align: center;">{{subcategory.toUpperCase()}}</h1>
-<hr />
+<div class="product-list-page">
+  <header class="page-header">
+    <nav class="breadcrumbs" aria-label="Ścieżka nawigacji">
+      <a [routerLink]="['/']">Strona główna</a>
+      <span aria-hidden="true">/</span>
+      <ng-container *ngIf="subcategory; else categoryCrumb">
+        <a [routerLink]="['/sklep', category]">{{ categoryLabel }}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ subcategoryLabel }}</span>
+      </ng-container>
+      <ng-template #categoryCrumb>
+        <span aria-current="page">{{ categoryLabel }}</span>
+      </ng-template>
+    </nav>
+    <h1 class="page-title">{{ pageTitle }}</h1>
+  </header>
 
-<div *ngIf="hasProducts" class="wrapper-products">
-  <app-product-card *ngFor="let product of products" [product]="product"></app-product-card>
-</div>
+  <div *ngIf="hasProducts" class="wrapper-products">
+    <app-product-card *ngFor="let product of products" [product]="product"></app-product-card>
+  </div>
 
-<div class="product-info-empty" *ngIf="!hasProducts">
-  <h1 class="text-center">Brak produktów</h1>
-</div>
+  <div class="empty-state" *ngIf="!hasProducts">
+    <i class="fa fa-leaf empty-state-icon" aria-hidden="true"></i>
+    <h2>Brak produktów</h2>
+    <p>Nie znaleźliśmy produktów w tej kategorii. Sprawdź inne kategorie lub wróć na stronę główną.</p>
+    <a class="btn-submit" [routerLink]="['/']">Wróć do strony głównej</a>
+  </div>
 
-<div style="display:none;" class="loader"></div>
-
-<br><br>
-<div class="d-flex justify-content-center">
-  <pagination [boundaryLinks]="true" 
-  [totalItems]="pagination.totalItems"
-  [itemsPerPage]="pagination.itemsPerPage"
-  [(ngModel)]="pagination.currentPage"
-  (pageChanged)="pageChanged($event)"
-  previousText="&lsaquo;" nextText="&rsaquo;" firstText="&laquo;" lastText="&raquo;">
-  </pagination>
+  <div class="pagination-wrapper" *ngIf="pagination.totalItems > pagination.itemsPerPage">
+    <pagination
+      [boundaryLinks]="true"
+      [totalItems]="pagination.totalItems"
+      [itemsPerPage]="pagination.itemsPerPage"
+      [(ngModel)]="pagination.currentPage"
+      (pageChanged)="pageChanged($event)"
+      previousText="&lsaquo;"
+      nextText="&rsaquo;"
+      firstText="&laquo;"
+      lastText="&raquo;"
+    >
+    </pagination>
+  </div>
 </div>

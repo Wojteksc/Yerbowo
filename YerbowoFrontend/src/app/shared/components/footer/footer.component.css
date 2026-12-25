@@ -1,93 +1,177 @@
-/* FOOTER */
+/* Footer */
 .footer {
-  padding-top: 45px;
-  margin-top: 80px;
-  /*height: 222px;*/
-  color: #eee;
   width: 100%;
-  background-color: #333333;
-  position: static;
-  display: block;
-  height: auto;
+  margin-top: var(--space-7);
+  padding: var(--space-6) 0 var(--space-4);
+  color: #dfe7e3;
+  background-color: var(--color-footer);
 }
 
 .wrapper-footer {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
-  grid-gap: 30px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.footer-section {
+  min-width: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.newsletter-footer {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: var(--space-4);
 }
 
 .title-subfooter {
-  letter-spacing: 1px;
-  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3) 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-align: left;
+}
+
+.footer-accordion-toggle {
+  background: transparent;
+  border: 0;
+}
+
+.footer-arrow {
+  transition: transform 0.15s ease;
+}
+
+.footer-accordion-toggle[aria-expanded='true'] .footer-arrow {
+  transform: rotate(180deg);
+}
+
+.footer-section-content {
+  display: none;
+  padding-bottom: var(--space-4);
+}
+
+.footer-section-content.is-open {
+  display: block;
+}
+
+.newsletter-footer .footer-section-content {
+  display: block;
+}
+
+.footer-section-content p {
+  margin: 0 0 var(--space-3);
+  color: #b9c7c0;
+  font-size: 0.925rem;
+}
+
+.newsletter-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.newsletter-form .input-text-small {
+  color: var(--color-ink);
+  background-color: #fff;
+  border-color: transparent;
+}
+
+.newsletter-form .footer-error {
+  color: #ffb4a9;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.newsletter-submit {
+  width: 100%;
+  margin-top: var(--space-1);
 }
 
 .links-footer {
-  list-style: circle; /* Remove list bullets */
-  padding: 20px 20px;
-  margin: 0
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-  .links-footer a {
-      color: #ddd;
-      text-decoration: none;
-  }
-
-.footer-toggle {
-  display: none;
+.links-footer li {
+  margin: 0;
 }
 
-.title-subfooter {
-  cursor: pointer;
+.links-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: #cbd7d2;
+  font-size: 0.925rem;
+  text-decoration: none;
 }
 
-  .title-subfooter i {
-      display: none;
-  }
+.links-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
 
+.footer-bottom {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: #aebcb5;
+  font-size: 0.85rem;
+  text-align: center;
+}
 
-/* portrait tablets, portrait iPad, e-readers (Nook/Kindle), landscape 800x480 phones (Android) */
-@media only screen and (max-width: 801px) {
-  /* FOOTER */
+.footer-bottom p {
+  margin: 0;
+}
 
+.footer-bottom a {
+  color: #7fe3a8;
+}
+
+@media (min-width: 700px) {
   .wrapper-footer {
-      grid-template-columns: 1fr 1fr 1fr;
-      justify-content: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-6);
   }
 
   .newsletter-footer {
-      grid-column: 1 / 4;
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    border-bottom: 0;
   }
-}
 
-@media only screen and (max-width: 600px) {
-  /* FOOTER */
+  .footer-section {
+    border-bottom: 0;
+  }
+
+  .footer-section > .title-subfooter {
+    padding-top: 0;
+  }
+
+  .footer-arrow {
+    display: none;
+  }
 
   .footer-section-content {
-      display: none;
+    display: block;
+    padding-bottom: 0;
   }
+}
 
+@media (min-width: 960px) {
   .wrapper-footer {
-      grid-template-columns: 1fr;
-      justify-items: stretch;
+    grid-template-columns: minmax(280px, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-6);
   }
 
   .newsletter-footer {
-      grid-column: 1;
-  }
-
-  .wrapper-footer [type=checkbox]:checked ~ .footer-section-content {
-      display: block;
-  }
-
-  .title-subfooter i {
-      display: inline-block;
-      right: 0;
-      position: absolute;
-      padding-right: 10px;
-  }
-
-  .wrapper-footer:last-child {
-      padding-bottom: 30px;
+    grid-column: auto;
+    padding-bottom: 0;
   }
 }

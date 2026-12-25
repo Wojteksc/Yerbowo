@@ -20,7 +20,9 @@ export class AuthService {
   decodedToken: any = null;
   photoUrl: string | null = null;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    this.restoreSession();
+  }
 
   login(model: any): Observable<void> {
     return this.http.post<AuthResponse>(`${this.baseUrl}login`, model).pipe(
@@ -63,7 +65,13 @@ export class AuthService {
     const photoUrl = localStorage.getItem('photoUrl');
 
     if (token) {
-      this.decodedToken = this.jwtHelper.decodeToken(token);
+      try {
+        this.decodedToken = this.jwtHelper.decodeToken(token);
+      } catch {
+        this.decodedToken = null;
+      }
+    } else {
+      this.decodedToken = null;
     }
 
     if (photoUrl) {

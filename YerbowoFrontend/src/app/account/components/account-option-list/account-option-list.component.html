@@ -1,10 +1,12 @@
-<br>
-<h3>Twoje konto</h3>
+<section class="account-page">
+  <header class="page-header">
+    <h1 class="page-title">Twoje konto</h1>
+  </header>
 
-<div class="grid-cards">
-  <app-account-option-card
-  [option]="option"
-  *ngFor="let option of options">
-  </app-account-option-card>
-</div>
-
+  <div class="grid-cards">
+    <app-account-option-card
+      [option]="option"
+      *ngFor="let option of options">
+    </app-account-option-card>
+  </div>
+</section>

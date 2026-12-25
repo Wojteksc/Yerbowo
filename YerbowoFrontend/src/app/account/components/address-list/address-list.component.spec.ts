@@ -7,6 +7,7 @@ import { AddressService } from 'src/app/account/services/address.service';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { of, throwError } from 'rxjs';
 import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
 @Component({
   selector: 'app-address-card',
@@ -51,7 +52,7 @@ describe('AddressListComponent', () => {
     activatedRouteStub = { data: of({ addresses: mockAddresses }) };
 
     await TestBed.configureTestingModule({
-      declarations: [AddressListComponent, MockAddressCardComponent],
+      declarations: [AddressListComponent, MockAddressCardComponent, AccountTabsComponent],
       imports: [RouterTestingModule],
       providers: [
         { provide: AlertifyService, useValue: alertifySpy },

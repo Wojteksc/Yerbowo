@@ -24,6 +24,7 @@ import { AddressService } from './services/address.service';
 import { OrderService } from './services/order.service';
 import { UserService } from './services/user.service';
 import { PreventUnsavedChangesAccountEditGuard } from './guards/prevent.unsaved.changes.account.edit.guard';
+import { PreventUnsavedChangesAddressEditGuard } from './guards/prevent.unsaved.changes.address.edit.guard';
 
 @NgModule({
   declarations: [
@@ -52,7 +53,8 @@ import { PreventUnsavedChangesAccountEditGuard } from './guards/prevent.unsaved.
     AddressService,
     OrderService,
     UserService,
-    PreventUnsavedChangesAccountEditGuard
+    PreventUnsavedChangesAccountEditGuard,
+    PreventUnsavedChangesAddressEditGuard
   ]
 })
 export class AccountModule {}

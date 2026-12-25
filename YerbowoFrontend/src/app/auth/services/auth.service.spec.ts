@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from './auth.service';
+import { HttpClient } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 
@@ -13,13 +14,13 @@ describe('AuthService', () => {
                   'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [AuthService]
     });
     service = TestBed.inject(AuthService);
     httpMock = TestBed.inject(HttpTestingController);
-    localStorage.clear();
   });
 
   afterEach(() => {
@@ -140,6 +141,23 @@ describe('AuthService', () => {
 
       expect(service.decodedToken).toEqual({ name: 'User' });
       expect(service.photoUrl).toEqual('http://image.com');
+    });
+
+    it('should restore the session when the service is created', () => {
+      localStorage.setItem('token', fakeJwt);
+      localStorage.setItem('photoUrl', 'http://image.com');
+
+      const freshService = new AuthService(TestBed.inject(HttpClient));
+
+      expect(freshService.decodedToken).toEqual(jasmine.objectContaining({ sub: '1234567890' }));
+      expect(freshService.photoUrl).toEqual('http://image.com');
+    });
+
+    it('should ignore a malformed token when restoring the session', () => {
+      localStorage.setItem('token', 'invalid-token');
+
+      expect(() => service.restoreSession()).not.toThrow();
+      expect(service.decodedToken).toBeNull();
     });
   });
 });

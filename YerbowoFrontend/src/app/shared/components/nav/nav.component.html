@@ -1,23 +1,32 @@
 <div class="nav">
-  <div class="app-container">
-      <!-- <div class="nav-items-left" style="color: darkgray">
-          Wersja demonstracyjna (<a style="color: deepskyblue" href="http://www.woytech.net">WoyTech.net</a>)
-      </div> -->
-      <div class="nav-items-right">
-          <label id="nav-hamburger" for="nav-toggle"></label>
-          <input type="checkbox" id="nav-toggle" />
-          <div class="nav-items">
-                <a *ngIf="!isLoggedIn()" [routerLink]="['/auth/logowanie']">Zaloguj się</a>
-                <a *ngIf="!isLoggedIn()" [routerLink]="['/auth/rejestracja']">Załóż konto</a>
-                <a *ngIf="isLoggedIn()" [routerLink]="['/moje-konto']"class="nav-items-account-my-account">
-                    <img src="{{authService.photoUrl}}" alt="" style="max-height: 40px;">
-                    <span class="nav-items-account-username">
-                        {{ authService.decodedToken?.unique_name.split("@")[0] | titlecase }}
-                    </span>
-                </a>
-                <a *ngIf="isLoggedIn()" (click)="logout()">Wyloguj</a>
-          </div>
-      </div>
+  <div class="app-container nav-inner">
+    <nav class="nav-items" aria-label="Konto użytkownika">
+      <ng-container *ngIf="!isLoggedIn()">
+        <a class="nav-link" [routerLink]="['/auth/logowanie']">Zaloguj się</a>
+        <a class="nav-link nav-link-primary" [routerLink]="['/auth/rejestracja']">Załóż konto</a>
+      </ng-container>
 
+      <ng-container *ngIf="isLoggedIn()">
+        <a
+          class="nav-link nav-items-account-my-account"
+          [routerLink]="['/moje-konto']"
+          aria-label="Moje konto"
+        >
+          <img
+            *ngIf="authService.photoUrl"
+            class="nav-account-avatar"
+            [src]="authService.photoUrl"
+            alt=""
+            width="32"
+            height="32"
+          />
+          <i *ngIf="!authService.photoUrl" class="fa fa-user-circle nav-account-icon" aria-hidden="true"></i>
+          <span class="nav-items-account-username">
+            {{ authService.decodedToken?.unique_name?.split('@')[0] | titlecase }}
+          </span>
+        </a>
+        <button type="button" class="nav-logout" (click)="logout()">Wyloguj się</button>
+      </ng-container>
+    </nav>
   </div>
 </div>

@@ -31,8 +31,12 @@ describe('AccountOptionListComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should have 5 options', () => {
-    expect(component.options.length).toBe(5);
+  it('should have 4 options', () => {
+    expect(component.options.length).toBe(4);
+  });
+
+  it('should not expose the coupons option', () => {
+    expect(component.options.some(option => option.title === 'Kupony')).toBeFalse();
   });
 
   it('should render one card per option', () => {

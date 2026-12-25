@@ -3,8 +3,9 @@ import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { PaginationModule } from 'ngx-bootstrap/pagination';
-import { Observable, of, throwError } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { Params, ActivatedRoute } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { ProductListComponent } from './product-list.component';
 import { ProductService } from 'src/app/products/services/product.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
@@ -49,15 +50,18 @@ describe('ProductListComponent', () => {
     }
   };
 
-  let activatedRouteMock: { snapshot: { params: { category: string; subcategory: string } }; data: Observable<{ products?: PaginatedResult<ProductCard[]> }> };
+  let routeParams: BehaviorSubject<Params>;
+  let activatedRouteMock: { snapshot: { params: Params }; params: Observable<Params>; data: Observable<{ products?: PaginatedResult<ProductCard[]> }> };
   let productServiceMock: { getProducts: jasmine.Spy };
   let alertifyMock: { error: jasmine.Spy };
 
   beforeEach(async () => {
+    routeParams = new BehaviorSubject<Params>({ category: 'herbata', subcategory: 'zielona' });
     activatedRouteMock = {
       snapshot: {
         params: { category: 'herbata', subcategory: 'zielona' }
       },
+      params: routeParams.asObservable(),
       data: of({ products: paginatedMock })
     };
     productServiceMock = {
@@ -75,6 +79,7 @@ describe('ProductListComponent', () => {
       imports: [
         CommonModule,
         FormsModule,
+        RouterTestingModule,
         PaginationModule.forRoot()
       ],
       providers: [
@@ -107,6 +112,47 @@ describe('ProductListComponent', () => {
     expect(component.pagination).toEqual({ currentPage: 1, itemsPerPage: 10, totalItems: 0, totalPages: 0 });
   });
 
+  it('should update breadcrumb, heading and filters when route params change', () => {
+    routeParams.next({ category: 'yerba-mate', subcategory: 'mocne' });
+    fixture.detectChanges();
+
+    expect(component.category).toBe('yerba-mate');
+    expect(component.subcategory).toBe('mocne');
+
+    const breadcrumb = fixture.nativeElement.querySelector('.breadcrumbs [aria-current="page"]');
+    const categoryLink: HTMLAnchorElement = fixture.nativeElement.querySelector('.breadcrumbs a[href="/sklep/yerba-mate"]');
+    const heading = fixture.nativeElement.querySelector('.page-title');
+    expect(breadcrumb.textContent.trim()).toBe('Mocne');
+    expect(categoryLink.textContent.trim()).toBe('Yerba Mate');
+    expect(heading.textContent.trim()).toBe('MOCNE');
+  });
+
+  it('should render category page when route has no subcategory', () => {
+    routeParams.next({ category: 'yerba-mate' });
+    fixture.detectChanges();
+
+    expect(component.category).toBe('yerba-mate');
+    expect(component.subcategory).toBe('');
+
+    const breadcrumb = fixture.nativeElement.querySelector('.breadcrumbs [aria-current="page"]');
+    const heading = fixture.nativeElement.querySelector('.page-title');
+    expect(breadcrumb.textContent.trim()).toBe('Yerba Mate');
+    expect(heading.textContent.trim()).toBe('YERBA MATE');
+    expect(fixture.nativeElement.querySelectorAll('.breadcrumbs a').length).toBe(1);
+
+    productServiceMock.getProducts.and.returnValue(of(secondPageMock));
+    component.pageChanged({ page: 2 });
+    expect(productServiceMock.getProducts).toHaveBeenCalledWith(2, 10, 'yerba-mate', '');
+  });
+
+  it('should display proper Polish labels for categories', () => {
+    routeParams.next({ category: 'ziola' });
+    fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector('.page-title');
+    expect(heading.textContent.trim()).toBe('ZIOŁA');
+  });
+
   it('should return true if products exist', () => {
     expect(component.hasProducts).toBeTrue();
   });
@@ -132,5 +178,16 @@ describe('ProductListComponent', () => {
     component.loadProducts();
 
     expect(alertifyMock.error).toHaveBeenCalledWith('Błąd API');
+  });
+
+  it('should fall back to empty labels when route params are missing', () => {
+    routeParams.next({});
+    fixture.detectChanges();
+
+    expect(component.category).toBe('');
+    expect(component.subcategory).toBe('');
+    expect(component.categoryLabel).toBe('');
+    expect(component.subcategoryLabel).toBe('');
+    expect(component.pageTitle).toBe('');
   });
 });
