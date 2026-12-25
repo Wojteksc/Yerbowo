@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
+import { ReactiveFormsModule } from '@angular/forms';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { ProductCardComponent } from './product-card.component';
-import { UntypedFormBuilder } from '@angular/forms';
-import { of, BehaviorSubject } from 'rxjs';
 import { CartService } from 'src/app/cart/services/cart.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { DataService } from 'src/app/core/services/data.service';
@@ -11,21 +12,28 @@ describe('ProductCardComponent', () => {
   let component: ProductCardComponent;
   let fixture: ComponentFixture<ProductCardComponent>;
 
-  const cartServiceSpy = jasmine.createSpyObj('CartService', ['add']);
-  const alertifySpy = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
-  const cartTotalSubject = new BehaviorSubject<number>(10);
-  const dataServiceSpy = jasmine.createSpyObj('DataService', ['changeTotalCartProducts']);
-  dataServiceSpy.cartTotal$ = cartTotalSubject.asObservable();
+  let cartServiceSpy: jasmine.SpyObj<CartService>;
+  let alertifySpy: jasmine.SpyObj<AlertifyService>;
+  let dataServiceSpy: { cartTotal$: Observable<number>; changeTotalCartProducts: jasmine.Spy };
+  let cartTotalSubject: BehaviorSubject<number>;
 
   beforeEach(async () => {
+    cartServiceSpy = jasmine.createSpyObj('CartService', ['add']);
+    alertifySpy = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
+    cartTotalSubject = new BehaviorSubject<number>(10);
+    dataServiceSpy = {
+      cartTotal$: cartTotalSubject.asObservable(),
+      changeTotalCartProducts: jasmine.createSpy('changeTotalCartProducts')
+    };
+
     await TestBed.configureTestingModule({
       declarations: [ProductCardComponent],
+      imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
-        UntypedFormBuilder,
         { provide: CartService, useValue: cartServiceSpy },
         { provide: AlertifyService, useValue: alertifySpy },
-        { provide: DataService, useValue: dataServiceSpy },
-      ],
+        { provide: DataService, useValue: dataServiceSpy }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ProductCardComponent);
@@ -41,12 +49,16 @@ describe('ProductCardComponent', () => {
       state: ProductState.Promotion,
       image: 'image.jpg',
       slug: 'test-product',
-      createdAt: new Date(),
+      createdAt: new Date()
     };
 
     cartServiceSpy.add.and.returnValue(of({ items: [], totalItems: 5, sum: 0 }));
 
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    cartTotalSubject.complete();
   });
 
   it('should create', () => {
@@ -77,5 +89,13 @@ describe('ProductCardComponent', () => {
     expect(cartServiceSpy.add).toHaveBeenCalledWith(component.product.id);
     expect(alertifySpy.success).toHaveBeenCalledWith('Produkt został dodany do koszyka.');
     expect(dataServiceSpy.changeTotalCartProducts).toHaveBeenCalledWith(5);
+  });
+
+  it('should show error alert when adding to cart fails', () => {
+    cartServiceSpy.add.and.returnValue(throwError(() => 'Błąd koszyka'));
+
+    component.add();
+
+    expect(alertifySpy.error).toHaveBeenCalledWith('Błąd koszyka');
   });
 });

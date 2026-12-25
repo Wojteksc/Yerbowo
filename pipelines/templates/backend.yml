@@ -40,7 +40,7 @@ stages:
             projects: '**/*.csproj'
 
         - task: PowerShell@2
-          displayName: 'Run backend tests with coverage (unit + integration)'
+          displayName: 'Run unit and architecture tests with coverage'
           inputs:
             targetType: 'inline'
             script: |
@@ -52,7 +52,6 @@ stages:
 
               $coverageDir = "$(Build.SourcesDirectory)\TestResults"
               mkdir $coverageDir\unit -Force
-              mkdir $coverageDir\integration -Force
 
               dotnet test "$(Build.SourcesDirectory)\YerbowoBackend\tests\Yerbowo.Unit.Tests\Yerbowo.Unit.Tests.csproj" `
                 --no-build `
@@ -62,19 +61,40 @@ stages:
 
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-              dotnet test "$(Build.SourcesDirectory)\YerbowoBackend\tests\Yerbowo.Integration.Tests\Yerbowo.Integration.Tests.csproj" `
-                --no-build `
-                --configuration $(buildConfiguration) `
-                --settings "$(Build.SourcesDirectory)\YerbowoBackend\.runsettings" `
-                --results-directory "$coverageDir\integration"
-
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                
               dotnet test "$(Build.SourcesDirectory)\YerbowoBackend\tests\Yerbowo.Architecture.Tests\Yerbowo.Architecture.Tests.csproj" `
                 --no-build `
                 --configuration $(buildConfiguration) `
                 --settings "$(Build.SourcesDirectory)\YerbowoBackend\.runsettings" `
                 --results-directory "$coverageDir\architecture"
+
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        # Integration tests start a real SQL Server container (Testcontainers), which is
+        # the slowest part of the run. They are required for changes that reach develop:
+        # push to develop or a pull request targeting develop. Feature branches run only
+        # unit and architecture tests to keep feedback fast.
+        - task: PowerShell@2
+          displayName: 'Run integration tests with coverage (develop / PR to develop)'
+          condition: and(succeeded(), or(
+              eq(variables['Build.SourceBranch'], 'refs/heads/develop'),
+              eq(variables['System.PullRequest.TargetBranch'], 'refs/heads/develop')))
+          inputs:
+            targetType: 'inline'
+            script: |
+              Write-Host "Setting environment variables..."
+              $env:AZURE_KEYVAULT_URL = "$(KeyVaultConfig--KVUrl)"
+              $env:AZURE_CLIENT_ID = "$(KeyVaultConfig--ClientId)"
+              $env:AZURE_CLIENT_SECRET = "$(KeyVaultConfig--ClientSecret)"
+              $env:AZURE_TENANT_ID = "$(KeyVaultConfig--TenantId)"
+
+              $coverageDir = "$(Build.SourcesDirectory)\TestResults"
+              mkdir $coverageDir\integration -Force
+
+              dotnet test "$(Build.SourcesDirectory)\YerbowoBackend\tests\Yerbowo.Integration.Tests\Yerbowo.Integration.Tests.csproj" `
+                --no-build `
+                --configuration $(buildConfiguration) `
+                --settings "$(Build.SourcesDirectory)\YerbowoBackend\.runsettings" `
+                --results-directory "$coverageDir\integration"
 
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

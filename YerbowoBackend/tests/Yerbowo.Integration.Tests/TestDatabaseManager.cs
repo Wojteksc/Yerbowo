@@ -12,14 +12,14 @@ public sealed class TestDatabaseManager : IAsyncDisposable
 
     public string ConnectionString { get; private set; } = string.Empty;
 
-    public static async Task EnsureCreatedAsync(IServiceProvider serviceProvider)
+    public static async Task MigrateAsync(IServiceProvider serviceProvider)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
 
         var context = scope.ServiceProvider
             .GetRequiredService<YerbowoContext>();
 
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
     }
 
     public async Task StartAsync()

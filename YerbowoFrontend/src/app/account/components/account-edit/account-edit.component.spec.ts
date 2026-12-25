@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { AccountEditComponent } from './account-edit.component';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from 'src/app/auth/services/auth.service';
@@ -32,7 +33,7 @@ describe('AccountEditComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [AccountEditComponent],
-      imports: [ReactiveFormsModule],
+      imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
         UntypedFormBuilder,
         { provide: UserService, useValue: mockUserService },
@@ -66,6 +67,20 @@ describe('AccountEditComponent', () => {
     component.accountForm.controls['confirmEmail'].setValue('');
     component.accountForm.controls['currentPassword'].setValue('');
     expect(component.accountForm.valid).toBeFalse();
+  });
+
+  it('should invalidate form when emails do not match', () => {
+    component.accountForm.controls['email'].setValue('jan@example.com');
+    component.accountForm.controls['confirmEmail'].setValue('inny@example.com');
+
+    expect(component.accountForm.hasError('mismatchEmail')).toBeTrue();
+  });
+
+  it('should invalidate form when passwords do not match', () => {
+    component.accountForm.controls['newPassword'].setValue('noweHaslo');
+    component.accountForm.controls['confirmPassword'].setValue('inneHaslo');
+
+    expect(component.accountForm.hasError('mismatchPassword')).toBeTrue();
   });
 
   it('should set submitted flag to true on updateUser', () => {

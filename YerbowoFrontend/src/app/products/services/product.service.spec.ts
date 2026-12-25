@@ -89,4 +89,13 @@ describe('ProductService', () => {
       }
     });
   });
+
+  it('should return an empty result when the response body is null', () => {
+    service.getProducts().subscribe(res => {
+      expect(res.result).toEqual([]);
+    });
+
+    const req = httpMock.expectOne(req => req.method === 'GET' && req.url === `${environment.apiUrl}products`);
+    req.flush(null);
+  });
 });

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { AddressEditComponent } from './address-edit.component';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AddressService } from 'src/app/account/services/address.service';
@@ -42,7 +43,7 @@ describe('AddressEditComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [AddressEditComponent],
-      imports: [ReactiveFormsModule],
+      imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
         UntypedFormBuilder,
         { provide: AddressService, useValue: addressServiceSpy },

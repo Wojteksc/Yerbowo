@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { OrderHistoryDetailComponent } from './order-history-detail.component';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
@@ -60,6 +61,7 @@ describe('OrderHistoryDetailComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [OrderHistoryDetailComponent],
+      imports: [RouterTestingModule],
       providers: [
         { provide: ActivatedRoute, useValue: activatedRouteStub }
       ]
@@ -73,6 +75,14 @@ describe('OrderHistoryDetailComponent', () => {
   it('should create the component and load order data', () => {
     expect(component).toBeTruthy();
     expect(component.order).toEqual(mockOrder);
+  });
+
+  it('should set order to null when resolver data is missing', () => {
+    activatedRouteStub.data = of({});
+
+    component.ngOnInit();
+
+    expect(component.order).toBeNull();
   });
 
   it('should render order ID in template', () => {

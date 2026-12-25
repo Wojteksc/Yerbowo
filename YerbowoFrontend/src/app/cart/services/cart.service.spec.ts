@@ -87,6 +87,18 @@ describe('CartService', () => {
     req.flush(exampleCart);
   });
 
+  it('should add product with the default quantity', () => {
+    const productId = exampleProduct.id;
+
+    service.add(productId).subscribe(cart => {
+      expect(cart).toEqual(exampleCart);
+    });
+
+    const req = httpMock.expectOne(baseUrl);
+    expect(req.request.body).toEqual({ id: productId, quantity: 1 });
+    req.flush(exampleCart);
+  });
+
   it('should update product quantity in cart', () => {
     const productId = exampleProduct.id;
     const quantity = 5;
@@ -98,6 +110,18 @@ describe('CartService', () => {
     const req = httpMock.expectOne(`${baseUrl}/${productId}`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ id: productId, quantity });
+    req.flush(exampleCart);
+  });
+
+  it('should update product with the default quantity', () => {
+    const productId = exampleProduct.id;
+
+    service.update(productId).subscribe(cart => {
+      expect(cart).toEqual(exampleCart);
+    });
+
+    const req = httpMock.expectOne(`${baseUrl}/${productId}`);
+    expect(req.request.body).toEqual({ id: productId, quantity: 1 });
     req.flush(exampleCart);
   });
 

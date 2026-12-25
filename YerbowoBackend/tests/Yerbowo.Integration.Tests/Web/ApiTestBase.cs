@@ -45,7 +45,7 @@ public abstract class ApiTestBase : IAsyncLifetime
         EmailClient = _webApplicationFactory.Services
             .GetRequiredService<FakeEmailClient>();
 
-        await TestDatabaseManager.EnsureCreatedAsync(_webApplicationFactory.Services);
+        await TestDatabaseManager.MigrateAsync(_webApplicationFactory.Services);
 
         var userSeeder = new UserSeeder(ScopeFactory);
         await userSeeder.SeedAsync();

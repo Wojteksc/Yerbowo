@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
 import { PreventUnsavedChangesAccountEditGuard } from 'src/app/account/guards/prevent.unsaved.changes.account.edit.guard';
+import { PreventUnsavedChangesAddressEditGuard } from 'src/app/account/guards/prevent.unsaved.changes.address.edit.guard';
 
 import { AccountEditResolver } from 'src/app/account/resolvers/account-edit.resolver';
 import { OrderHistoryTableResolver } from 'src/app/account/resolvers/order-history-table.resolver';
@@ -17,7 +18,7 @@ import { AddressListComponent } from './components/address-list/address-list.com
 import { AddressEditComponent } from './components/address-edit/address-edit.component';
 import { AddressAddComponent } from './components/address-add/address-add.component';
 
-const routes: Routes = [
+export const routes: Routes = [
     { 
         path: '', 
         component: AccountOptionListComponent
@@ -47,7 +48,7 @@ const routes: Routes = [
         path: 'adresy/:id/edycja', 
         component: AddressEditComponent, 
         resolve: {address: AddressEditResolver}, 
-        canDeactivate: [PreventUnsavedChangesAccountEditGuard]
+        canDeactivate: [PreventUnsavedChangesAddressEditGuard]
     },
     { 
         path: 'adresy/dodaj', 
@@ -55,7 +56,8 @@ const routes: Routes = [
     },
     { 
         path: 'obserwowane', 
-        component: AccountEditComponent
+        component: AccountEditComponent,
+        resolve: {user: AccountEditResolver}
     },
 ];
 

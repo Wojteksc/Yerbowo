@@ -1,0 +1,99 @@
+stages:
+- stage: Docker
+  displayName: 'Docker Image Build & Push'
+  dependsOn:
+    - Backend
+    - Frontend
+  condition: succeeded()
+  variables:
+    - group: docker-hub-auth
+  jobs:
+  - job: BuildAndPushImage
+    displayName: 'Build and push Docker image'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: Docker@2
+      displayName: 'Build Docker image'
+      inputs:
+        command: 'build'
+        repository: 'wojtuchny/yerbowo-app'
+        dockerfile: '$(Build.SourcesDirectory)/YerbowoBackend/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)'
+        tags: |
+          $(Build.SourceVersion)
+          latest
+
+    # Pull requests only validate that the Dockerfile builds; no secrets and no push.
+    - bash: |
+        echo "$DOCKER_HUB_TOKEN" | docker login -u "$DOCKER_HUB_USERNAME" --password-stdin
+      displayName: 'Login to Docker Hub'
+      condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+      env:
+        DOCKER_HUB_USERNAME: $(dockerHubUsername)
+        DOCKER_HUB_TOKEN: $(dockerHubToken)
+
+    - task: Docker@2
+      displayName: 'Push image tagged with commit SHA'
+      condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+      inputs:
+        command: 'push'
+        repository: 'wojtuchny/yerbowo-app'
+        tags: '$(Build.SourceVersion)'
+
+    # `latest` always tracks the develop branch, never a feature branch.
+    - task: Docker@2
+      displayName: 'Push latest image (develop branch)'
+      condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+      inputs:
+        command: 'push'
+        repository: 'wojtuchny/yerbowo-app'
+        tags: 'latest'
+
+    # Publish the immutable digest. CD deploys repo@sha256:..., not a mutable tag.
+    - bash: |
+        set -euo pipefail
+        repo="wojtuchny/yerbowo-app"
+        imageRef="${repo}:$(Build.SourceVersion)"
+        digest=""
+
+        # `docker push` records the registry digest in the local image metadata.
+        # Prefer it because a freshly pushed tag can take a moment to become
+        # readable from Docker Hub.
+        if repoDigests=$(docker image inspect "$imageRef" --format '{{range .RepoDigests}}{{println .}}{{end}}' 2>/dev/null); then
+          digest=$(printf '%s\n' "$repoDigests" | awk -F@ '
+            $1 ~ /^(docker\.io\/)?wojtuchny\/yerbowo-app$/ && $2 ~ /^sha256:[0-9a-f]{64}$/ {
+              print $2
+              exit
+            }')
+        fi
+
+        # Fall back to registry inspection with retries for propagation delays.
+        if ! echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+          digest=""
+          for attempt in 1 2 3 4 5 6; do
+            if output=$(docker buildx imagetools inspect "$imageRef" 2>&1); then
+              digest=$(printf '%s\n' "$output" | awk '/^Digest:/{print $2; exit}')
+            else
+              echo "docker buildx imagetools inspect failed (attempt $attempt/6): $output"
+            fi
+            if echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+              break
+            fi
+            digest=""
+            if [ "$attempt" -lt 6 ]; then
+              echo "Digest for $imageRef not available yet (attempt $attempt/6); retrying in 5s..."
+              sleep 5
+            fi
+          done
+        fi
+
+        if ! echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+          echo "##vso[task.logissue type=error]Could not resolve a valid image digest for $imageRef (got '$digest')"
+          exit 1
+        fi
+        echo "Image digest: ${repo}@${digest}"
+        echo "##vso[task.setvariable variable=imageDigest;isOutput=true]${repo}@${digest}"
+      displayName: 'Resolve Docker image digest'
+      name: resolveDigest
+      condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))

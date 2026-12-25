@@ -117,6 +117,111 @@ dotnet run --project src/Yerbowo.Api/Yerbowo.Api.csproj --launch-profile "Run (d
 
 The `Run (dev)` profile exposes the API at `http://localhost:5000`.
 
+### Health Checks
+
+The API exposes three anonymous JSON endpoints:
+
+| Endpoint | Checks | Intended use |
+|---|---|---|
+| `/health` | all registered checks (currently the database) | full status and manual diagnostics |
+| `/health/live` | no dependencies; only confirms that the process responds | liveness probe |
+| `/health/ready` | checks tagged `ready` (currently the database) | readiness probe |
+
+The database check runs `SELECT TOP 1` queries against `Users`, `Products`, and `Orders`, so it fails on schema drift (for example `int` instead of `Guid` ids), not only on a refused connection.
+
+Start the API locally:
+
+```powershell
+dotnet run --project YerbowoBackend/src/Yerbowo.Api/Yerbowo.Api.csproj --launch-profile "Run (dev)"
+```
+
+Then query the endpoints:
+
+```powershell
+Invoke-RestMethod http://localhost:5000/health | ConvertTo-Json -Depth 8
+Invoke-RestMethod http://localhost:5000/health/live | ConvertTo-Json -Depth 8
+Invoke-RestMethod http://localhost:5000/health/ready | ConvertTo-Json -Depth 8
+```
+
+or with `curl`:
+
+```bash
+curl -i http://localhost:5000/health
+curl -i http://localhost:5000/health/live
+curl -i http://localhost:5000/health/ready
+```
+
+A healthy `/health` response looks like:
+
+```json
+{
+  "status": "Healthy",
+  "totalDuration": "00:00:00.0740847",
+  "entries": {
+    "database": {
+      "data": {},
+      "duration": "00:00:00.0665792",
+      "status": "Healthy",
+      "tags": ["ready"]
+    }
+  }
+}
+```
+
+`/health/live` returns `"entries": {}`. When the database is unavailable or the schema does not match the model, `/health` and `/health/ready` return HTTP `503` with `"status": "Unhealthy"` and details in `entries.database`.
+
+Deployed App Service endpoints:
+
+```text
+https://yerbowoapp.azurewebsites.net/health
+https://yerbowoapp.azurewebsites.net/health/live
+https://yerbowoapp.azurewebsites.net/health/ready
+```
+
+The first request after Azure SQL auto-pause can take tens of seconds and may return `503`; retry once. If the App Service **Health check** feature is available on your tier (Configuration → Health check), use `/health/ready` so the database is part of the check. `/health/live` only tells you that the process is running.
+
+> The endpoints are anonymous and return detailed error messages. Restrict them with App Service access restrictions or authorization if you do not want to expose database errors publicly.
+
+### Database Migrations
+
+EF Core migrations live in `YerbowoBackend/src/Yerbowo.Infrastructure/DAL/Migrations`. The API applies pending migrations at startup (`DatabaseInitializer` calls `MigrateAsync()`), then seeds data only when `Users` is empty.
+
+Restore the pinned local tool (`dotnet-ef` 11.0.1 in `.config/dotnet-tools.json`):
+
+```bash
+dotnet tool restore
+```
+
+Add a migration after a model change:
+
+```bash
+dotnet ef migrations add <MigrationName> \
+  --project YerbowoBackend/src/Yerbowo.Infrastructure/Yerbowo.Infrastructure.csproj \
+  --startup-project YerbowoBackend/src/Yerbowo.Api/Yerbowo.Api.csproj \
+  --output-dir DAL/Migrations
+```
+
+Apply migrations manually (optional; the API does it at startup):
+
+```bash
+dotnet ef database update \
+  --project YerbowoBackend/src/Yerbowo.Infrastructure/Yerbowo.Infrastructure.csproj \
+  --startup-project YerbowoBackend/src/Yerbowo.Api/Yerbowo.Api.csproj
+```
+
+Review the generated SQL before deploying:
+
+```bash
+dotnet ef migrations script \
+  --project YerbowoBackend/src/Yerbowo.Infrastructure/Yerbowo.Infrastructure.csproj \
+  --startup-project YerbowoBackend/src/Yerbowo.Api/Yerbowo.Api.csproj \
+  --output migrations.sql
+```
+
+#### Existing `EnsureCreated` databases
+
+Databases created by the previous `EnsureCreatedAsync()` strategy have no `__EFMigrationsHistory` table and must be baselined once before the migration-enabled version starts. Baselining requires verifying that the schema matches `InitialCreate`, then recording `20261213191603_InitialCreate` (product version `11.0.1`) in `__EFMigrationsHistory` without modifying application tables. The existing Yerbowo databases were baselined before switching to migrations; fresh databases are created by `MigrateAsync()`.
+
 ---
 
 ## Testing
@@ -149,8 +254,8 @@ User-scoped API endpoints derive the caller identity from the JWT or route, not 
 
 ## CI/CD Pipelines (Azure DevOps)
 
-- **CI Pipeline (`pipelines/ci/ci-build.yml`)**: Builds frontend & backend, runs tests, generates coverage reports.
-- **CD Pipeline (`pipelines/cd/cd-deploy.yml`)**: Deploys to Azure Web App or Azure Container App.
+- **CI Pipeline (`pipelines/ci/ci-build.yml`)**: Builds frontend & backend, runs tests, generates coverage reports, and builds/pushes the Docker image (`wojtuchny/yerbowo-app`) tagged with the commit SHA. `latest` is pushed only from `develop`. After a successful push, CI resolves the immutable image digest (`wojtuchny/yerbowo-app@sha256:...`) and publishes the combined `app-final` artifact only after the Docker stage succeeds.
+- **CD Pipeline (`pipelines/cd/cd-deploy.yml`)**: Runs automatically after a successful CI run on `develop`, and can also be run manually. An automatic run downloads the artifact of exactly the CI run that triggered it (`resources.pipeline.yerbowo_ci.runID`). The Container App image is deployed by the digest recorded in `docker-image-digest.txt`, so a mutable tag cannot change what is deployed. The App Service package comes from the same CI artifact. A manual run without `ciBuildId` uses the latest completed successful build on `sourceBranch`; with `ciBuildId`, it uses exactly that build.
 - Artifacts from CI are combined using a template from `pipelines/templates` (Angular build copied into backend wwwroot).
 
 **Key features:**

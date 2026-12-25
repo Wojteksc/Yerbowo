@@ -35,6 +35,14 @@ describe('AccountTabsComponent', () => {
     expect(component.userName).toBe('jan.kowalski');
   });
 
+  it('should set username to null when the token is missing', () => {
+    authServiceMock.decodedToken = null;
+
+    component.ngOnInit();
+
+    expect(component.userName).toBeNull();
+  });
+
   it('should display username in titlecase in template', () => {
     const h3 = fixture.nativeElement.querySelector('h3');
     expect(h3.textContent).toContain('Jan.kowalski');

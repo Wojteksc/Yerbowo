@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OrderHistoryTableComponent } from './order-history-table.component';
 import { ActivatedRoute } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Component } from '@angular/core';
@@ -65,6 +65,15 @@ describe('OrderHistoryTableComponent', () => {
     expect(component).toBeTruthy();
     expect(component.orders.length).toBe(2);
     expect(component.orders).toEqual(mockOrders);
+  });
+
+  it('should default to an empty list when resolver data is missing', () => {
+    const route = TestBed.inject(ActivatedRoute) as unknown as { data: Observable<unknown> };
+    route.data = of({});
+
+    component.ngOnInit();
+
+    expect(component.orders).toEqual([]);
   });
 
   it('should render order ids in the template', () => {

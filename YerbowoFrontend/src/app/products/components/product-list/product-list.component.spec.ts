@@ -1,12 +1,23 @@
+import { Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ProductListComponent } from './product-list.component';
+import { FormsModule } from '@angular/forms';
+import { PaginationModule } from 'ngx-bootstrap/pagination';
+import { Observable, of, throwError } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
+import { ProductListComponent } from './product-list.component';
 import { ProductService } from 'src/app/products/services/product.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
-import { of, throwError } from 'rxjs';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { PaginatedResult } from 'src/app/shared/models/pagination';
-import { Component, Input } from '@angular/core';
+
+@Component({
+  selector: 'app-product-card',
+  template: ''
+})
+class MockProductCardComponent {
+  @Input() product: any;
+}
 
 describe('ProductListComponent', () => {
   let component: ProductListComponent;
@@ -26,34 +37,45 @@ describe('ProductListComponent', () => {
     }
   };
 
-  const activatedRouteMock = {
-    snapshot: {
-      params: { category: 'herbata', subcategory: 'zielona' }
-    },
-    data: of({ products: paginatedMock })
+  const secondPageMock: PaginatedResult<ProductCard[]> = {
+    result: [
+      { id: 2, name: 'Product B', categorySlug: 'cat', subcategorySlug: 'subcat', price: 20, oldPrice: 25, state: 0, image: 'img2.jpg', slug: 'product-b', createdAt: new Date() }
+    ],
+    pagination: {
+      currentPage: 2,
+      itemsPerPage: 10,
+      totalItems: 11,
+      totalPages: 2
+    }
   };
 
-  const productServiceMock = {
-    getProducts: jasmine.createSpy().and.returnValue(of(paginatedMock))
-  };
+  let activatedRouteMock: { snapshot: { params: { category: string; subcategory: string } }; data: Observable<{ products?: PaginatedResult<ProductCard[]> }> };
+  let productServiceMock: { getProducts: jasmine.Spy };
+  let alertifyMock: { error: jasmine.Spy };
 
-  const alertifyMock = {
-    error: jasmine.createSpy('error')
-  };
-
-  @Component({
-    selector: 'app-product-card',
-    template: ''
-  })
-  class MockProductCardComponent {
-    @Input() product: any;
-  }
-  
   beforeEach(async () => {
+    activatedRouteMock = {
+      snapshot: {
+        params: { category: 'herbata', subcategory: 'zielona' }
+      },
+      data: of({ products: paginatedMock })
+    };
+    productServiceMock = {
+      getProducts: jasmine.createSpy('getProducts').and.returnValue(of(paginatedMock))
+    };
+    alertifyMock = {
+      error: jasmine.createSpy('error')
+    };
+
     await TestBed.configureTestingModule({
       declarations: [
         ProductListComponent,
         MockProductCardComponent
+      ],
+      imports: [
+        CommonModule,
+        FormsModule,
+        PaginationModule.forRoot()
       ],
       providers: [
         { provide: ActivatedRoute, useValue: activatedRouteMock },
@@ -61,9 +83,7 @@ describe('ProductListComponent', () => {
         { provide: AlertifyService, useValue: alertifyMock }
       ]
     }).compileComponents();
-  });
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(ProductListComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -77,6 +97,16 @@ describe('ProductListComponent', () => {
     expect(component.subcategory).toBe('zielona');
   });
 
+  it('should keep default products and pagination when resolver data is missing', () => {
+    activatedRouteMock.data = of({});
+    component.pagination = { currentPage: 1, itemsPerPage: 10, totalItems: 0, totalPages: 0 };
+
+    component.ngOnInit();
+
+    expect(component.products).toEqual([]);
+    expect(component.pagination).toEqual({ currentPage: 1, itemsPerPage: 10, totalItems: 0, totalPages: 0 });
+  });
+
   it('should return true if products exist', () => {
     expect(component.hasProducts).toBeTrue();
   });
@@ -87,13 +117,20 @@ describe('ProductListComponent', () => {
   });
 
   it('should load products on page change', () => {
+    productServiceMock.getProducts.and.returnValue(of(secondPageMock));
+
     component.pageChanged({ page: 2 });
+
     expect(productServiceMock.getProducts).toHaveBeenCalledWith(2, 10, 'herbata', 'zielona');
+    expect(component.products).toEqual(secondPageMock.result);
+    expect(component.pagination).toEqual(secondPageMock.pagination);
   });
 
   it('should handle error when loadProducts fails', () => {
     productServiceMock.getProducts.and.returnValue(throwError(() => 'Błąd API'));
+
     component.loadProducts();
+
     expect(alertifyMock.error).toHaveBeenCalledWith('Błąd API');
   });
 });

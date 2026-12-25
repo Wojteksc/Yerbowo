@@ -17,4 +17,8 @@ stages:
 
 - template: ../templates/frontend.yml
 
+# Docker must run before Combine: app-final is published only after the image
+# push succeeds, so an artifact always has a matching digest.
+- template: ../templates/docker.yml
+
 - template: ../templates/combine-artifacts.yml

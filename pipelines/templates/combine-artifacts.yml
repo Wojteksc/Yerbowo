@@ -4,10 +4,13 @@ stages:
   dependsOn:
     - Backend
     - Frontend
+    - Docker
   condition: succeeded()
   jobs:
   - job: CopyFrontendToBackend
     displayName: 'Copy Angular to Backend wwwroot'
+    variables:
+      dockerImageDigest: $[stageDependencies.Docker.BuildAndPushImage.outputs['resolveDigest.imageDigest']]
     pool:
       vmImage: 'windows-latest'
     steps:
@@ -22,6 +25,27 @@ stages:
       inputs:
         SourceFolder: '$(Pipeline.Workspace)/frontend-drop/'
         TargetFolder: '$(Pipeline.Workspace)/backend-drop/Yerbowo.Api/wwwroot'
+
+    # CD reads these files to prove that the container image and the App Service
+    # package were produced by the same commit.
+    - task: PowerShell@2
+      displayName: 'Record Docker image tag (commit SHA)'
+      inputs:
+        targetType: 'inline'
+        script: |
+          "$(Build.SourceVersion)" | Out-File -FilePath "$(Pipeline.Workspace)/backend-drop/docker-image-tag.txt" -Encoding ascii -NoNewline
+
+    - task: PowerShell@2
+      displayName: 'Record Docker image digest'
+      condition: ne(variables['Build.Reason'], 'PullRequest')
+      inputs:
+        targetType: 'inline'
+        script: |
+          $digest = "$(dockerImageDigest)"
+          if ($digest -notmatch '^wojtuchny/yerbowo-app@sha256:[0-9a-f]{64}$') {
+              throw "Invalid Docker image digest: '$digest'"
+          }
+          $digest | Out-File -FilePath "$(Pipeline.Workspace)/backend-drop/docker-image-digest.txt" -Encoding ascii -NoNewline
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Combined Artifact'

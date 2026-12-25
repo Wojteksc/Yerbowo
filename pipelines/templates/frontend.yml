@@ -9,15 +9,20 @@ stages:
       vmImage: 'windows-latest'
     steps:
     - task: NodeTool@0
-      displayName: 'Use Node 18.x'
+      displayName: 'Use Node 20.x'
       inputs:
-        versionSpec: 18.x
+        versionSpec: 20.x
 
+    # `npm ci` installs exactly the versions from package-lock.json and fails when
+    # the lock file is out of sync with package.json. Deterministic and faster in CI
+    # than `npm install`, which may silently update the lock file.
     - task: Npm@1
-      displayName: 'npm install'
+      displayName: 'npm ci'
       inputs:
+        command: custom
         workingDir: YerbowoFrontend
         verbose: false
+        customCommand: 'ci'
 
     - task: Npm@1
       displayName: 'Build Angular'
@@ -32,7 +37,12 @@ stages:
       inputs:
         command: custom
         workingDir: YerbowoFrontend
-        customCommand: 'run test-headless -- --code-coverage=true'
+        customCommand: 'run test-headless'
+
+    - task: PublishCodeCoverageResults@2
+      displayName: 'Publish frontend coverage report'
+      inputs:
+        summaryFileLocation: '$(Build.SourcesDirectory)/YerbowoFrontend/coverage/cobertura-coverage.xml'
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish frontend coverage and reports (as artifacts)'

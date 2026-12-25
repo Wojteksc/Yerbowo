@@ -16,6 +16,8 @@ Traktuj ten plik jako wskazówki projektowe, a nie substytut analizy kodu. Przy 
 - Nie zapisuj sekretów, tokenów, connection stringów ani danych uwierzytelniających w kodzie, logach, testach ani tym pliku.
 - Jeśli informacja w tym pliku jest sprzeczna z aktualnym kodem, kod i konfiguracja repozytorium są źródłem prawdy; wskaż rozbieżność.
 - Po zmianie uruchom możliwie najmniejszy sensowny zestaw testów, a przy zmianach przekrojowych rozszerz zakres testów.
+- Nie wykonuj `git commit`, `git push` ani nie otwieraj PR bez wyraźnego polecenia użytkownika. Po zmianie pokaż diff, zatrzymaj się i poczekaj na akceptację.
+- Commituj wyłącznie pliki wskazane przez użytkownika i tylko wtedy, gdy o to poprosi; nie dołączaj innych zmian i nie pushuj ich „przy okazji”.
 - Przed zakończeniem zadania przejrzyj diff i usuń zmiany niezwiązane z zadaniem.
 
 ---
@@ -167,7 +169,7 @@ Nie dodawaj rutynowo `SaveChangesAsync()` bezpośrednio do handlerów commandów
 
 - Nie dodawaj dyrektyw `#nullable` w plikach `.cs`; konfiguruj nullowalność na poziomie projektu.
 - `Yerbowo.Application` ma `<Nullable>annotations</Nullable>` w pliku `.csproj`.
-- Nie włączaj adnotacji nullowalności globalnie dla `Yerbowo.Domain` ani pozostałych projektów backendu. EF Core odczytuje metadane NRT: opcjonalne właściwości `string` (np. `CompanyName`, `PhotoUrl`, `Provider`) stałyby się kolumnami `NOT NULL` przy `EnsureCreatedAsync()`.
+- Nie włączaj adnotacji nullowalności globalnie dla `Yerbowo.Domain` ani pozostałych projektów backendu. EF Core odczytuje metadane NRT: opcjonalne właściwości `string` (np. `CompanyName`, `PhotoUrl`, `Provider`) stałyby się kolumnami `NOT NULL` przy tworzeniu schematu z modelu.
 - `Yerbowo.Api` ustawia `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true`, aby adnotacje w request DTO nie dodawały automatycznie `[Required]`. Walidacja opiera się na jawnych atrybutach.
 - Projekty testowe mają własne ustawienie nullowalności w `.csproj`; nie zmieniaj go przy okazji zmian produkcyjnych.
 
@@ -180,9 +182,10 @@ Nie dodawaj rutynowo `SaveChangesAsync()` bezpośrednio do handlerów commandów
 - Rejestracja przez `AddDbContextPool<YerbowoContext>`.
 - Provider: SQL Server.
 - `InsertOutboxMessagesInterceptor` jest podpięty do `SaveChanges`.
-- Lokalna inicjalizacja bazy korzysta z `EnsureCreatedAsync()`; w repozytorium nie ma obecnie katalogu migracji EF Core.
+- Inicjalizacja bazy korzysta z `MigrateAsync()`; migracje EF Core znajdują się w `src/Yerbowo.Infrastructure/DAL/Migrations`.
+- Bazy utworzone wcześniej przez `EnsureCreatedAsync()` wymagają jednorazowego bazowania (wpis `InitialCreate` w `__EFMigrationsHistory`) przed uruchomieniem wersji z migracjami; istniejące bazy Yerbowo zostały już zbazowane.
 
-Nie zakładaj istnienia migracji i nie dodawaj ich automatycznie bez zadania dotyczącego strategii tworzenia schematu bazy.
+Nie dodawaj nowych migracji ani nie zmieniaj strategii tworzenia schematu bez zadania dotyczącego zmiany modelu lub bazy.
 
 ### Repozytoria i soft delete
 
@@ -274,7 +277,7 @@ Ważne fakty:
 - baza to SQL Server 2022 uruchamiany przez `Testcontainers.MsSql`,
 - nie wymagają osobno uruchomionego lokalnego SQL Servera,
 - `TestDatabaseManager` uruchamia kontener i tworzy unikalną bazę testową,
-- schemat testowy jest tworzony przez `Database.EnsureCreatedAsync()`,
+- schemat testowy jest tworzony przez migracje (`Database.MigrateAsync()`),
 - seedery przygotowują dane testowe,
 - `TestHostFactory` wyłącza automatyczne uruchamianie `DatabaseInitializerJob` i `OutboxMessagesJob` w hoście API,
 - `BackgroundJobs/DatabaseInitializerJobTest` i `BackgroundJobs/OutboxMessagesJobTest` uruchamiają joby jawnie,
@@ -443,6 +446,67 @@ Przy aktualizacji `TargetFramework` zaktualizuj również oba obrazy bazowe w Do
 
 ---
 
+## Azure — koszty, limity i niezmienność zasobów
+
+Projekt jest utrzymywany na darmowych lub najtańszych tierach. **Nie twórz płatnych zasobów i nie zmieniaj typu istniejących zasobów bez wyraźnej zgody użytkownika.**
+
+### Zasada nadrzędna
+
+Typ i SKU zasobu jest częścią kontraktu produkcyjnego. Nie traktuj zmiany SKU jako „drobnej korekty przy okazji”. Odtworzenie bazy w innym tierze to utworzenie innego typu zasobu i realny, stały koszt.
+
+### Obowiązująca konfiguracja produkcyjna
+
+| Zasób | Wymagana konfiguracja | Koszt |
+|---|---|---|
+| App Service `yerbowoapp` | plan `yerbowo-app-service-plan`, **F1 Free**, bez Always On, bez skalowania | 0 USD |
+| Azure SQL `yerbowo-sql-server/yerbowo` | **GP_S_Gen5, serverless, free tier** (`useFreeLimit=true`, `freeLimitExhaustionBehavior=AutoPause`), max 2 vCore, min 0.5 vCore, auto-pause **15 min** (stały dla free tier), max size **32 GB** | 0 USD do 100 000 vCore-s/mies. |
+| Container App `yerbowo-app-container` | **minReplicas 0**, scale-to-zero, zatrzymany gdy nieużywany | 0 USD przy braku replik |
+| Log Analytics `yerbowo-app-container-monitoring` | bez zwiększania retencji i bez dziennego limitu | ~ingestia |
+
+Azure SQL ma ofertę **free tier** (edycja „Free”) — 100 000 vCore-sekund, 32 GB danych i 32 GB backupu miesięcznie na bazę, do 10 baz na subskrypcję. Oferta działa tylko dla **nowo tworzonej** bazy; nie da się do niej przekonwertować ani przywrócić istniejącej bazy. Każdy tier provisioned (Standard/Basic DTU, provisioned vCore) generuje stały koszt niezależnie od ruchu.
+
+### Czego nie wolno
+
+- tworzyć nowych zasobów Azure (VM, dyski, public IP, load balancery, dodatkowe plany App Service, dodatkowe bazy, nowe serwery SQL) bez zgody,
+- przełączać bazy na Standard/Basic DTU ani na provisioned vCore,
+- zwiększać `maxSizeBytes` powyżej 32 GB,
+- włączać Always On ani skaluć planu App Service,
+- ustawiać `minReplicas > 0` w Container App,
+- zwiększać retencji Log Analytics,
+- usuwać bazy, danych ani backupów bez wyraźnego polecenia użytkownika.
+
+### Restore / clone / copy bazy
+
+Operacje odtworzenia bazy **domyślnie tworzą płatny tier i większy max size**. Po każdym restore/clone/copy natychmiast przywróć konfigurację oryginału:
+
+```powershell
+az sql db update -g yerbowo -s yerbowo-sql-server -n yerbowo `
+  --edition GeneralPurpose --compute-model Serverless --family Gen5 `
+  --capacity 2 --min-capacity 0.5 --max-size 32GB `
+  --use-free-limit true --free-limit-exhaustion-behavior AutoPause
+```
+
+Następnie zweryfikuj `sku`, `minCapacity`, `maxSizeBytes`, `useFreeLimit` i `freeLimitExhaustionBehavior` przez `az sql db show`. Nie zostawiaj bazy na domyślnym Standard S0 ani bez `useFreeLimit=true`.
+
+### Azure SQL free tier — ograniczenia
+
+- 100 000 vCore-sekund / mies. na bazę (przy min. 0.5 vCore to ok. 55 h aktywnej pracy),
+- auto-pause **15 min** — wartość stała, nie da się jej zmienić (`autoPauseDelay` może nadal raportować 60 min, ale dla free tier jest ignorowany),
+- po wyczerpaniu limitu `AutoPause` wyłącza bazę do 1. dnia następnego miesiąca; `BillOverUsage` przechodzi na płatne zużycie i **nie da się wrócić** do AutoPause,
+- brak SLA,
+- region pierwszej darmowej bazy jest przypisywany na stałe dla wszystkich darmowych baz w subskrypcji,
+- nie usuwaj `useFreeLimit` ani nie zmieniaj `freeLimitExhaustionBehavior` bez zgody użytkownika.
+
+### Przed każdą operacją w Azure
+
+1. Ustal, czy operacja tworzy lub zmienia płatny zasób.
+2. Jeśli tak — zapytaj użytkownika przed wykonaniem.
+3. Po zakończeniu sprawdź `az resource list` i usuń zasoby tymczasowe.
+4. Zatrzymaj App Service / Container App, jeśli nie są potrzebne.
+5. Koszty weryfikuj w Cost Management → Cost analysis dla resource group `yerbowo`.
+
+---
+
 ## Konfiguracja i sekrety
 
 Szablon znajduje się w `.env.template` i zawiera m.in.:
@@ -490,16 +554,28 @@ Backend:
 Frontend:
 
 - `windows-latest`,
-- Node 18.x,
-- `npm install`,
+- Node 20.x,
+- `npm ci`,
 - production build,
 - headless tests z coverage,
 - artefakt `frontend-drop`.
 
+Docker:
+
+- `ubuntu-latest`,
+- build z `YerbowoBackend/Dockerfile`,
+- obraz `wojtuchny/yerbowo-app` tagowany commitem (`$(Build.SourceVersion)`),
+- push tagu SHA dla każdego builda nie-PR,
+- `latest` pushowany wyłącznie z `develop`,
+- po pushu odczytuje digest obrazu (`docker buildx imagetools inspect`) i publikuje go jako output stage'a.
+
 Combine:
 
+- uruchamia się po stage'ach `Backend`, `Frontend` i `Docker` (`dependsOn`), więc `app-final` powstaje dopiero po udanym pushu obrazu,
 - pobiera `backend-drop` i `frontend-drop`,
 - kopiuje frontend do `Yerbowo.Api/wwwroot`,
+- zapisuje `docker-image-tag.txt` z SHA commita, z którego powstał artefakt,
+- zapisuje `docker-image-digest.txt` z niezmienną referencją `wojtuchny/yerbowo-app@sha256:...`,
 - publikuje `app-final`.
 
 ### CD
@@ -510,14 +586,14 @@ Plik:
 pipelines/cd/cd-deploy.yml
 ```
 
-Pipeline nie ma automatycznego triggera branchowego i jest uruchamiany ręcznie/parametrycznie.
+Pipeline nie ma CI triggera na push. Uruchamia się automatycznie po udanym CI na `develop` przez pipeline resource trigger, a poza tym ręcznie/parametrycznie. Branch filters triggera są oceniane z wersji YAML-a z domyślnego brancha repo (`develop`).
 
 Obsługuje:
 
-- Azure Container App — aktualizacja obrazu `wojtuchny/yerbowo-app:latest`,
+- Azure Container App — aktualizacja obrazu po niezmiennym digestcie `wojtuchny/yerbowo-app@sha256:...`; referencja jest odczytywana z `docker-image-digest.txt` w artefakcie `app-final`. Parametr `imageTag` (`auto` domyślnie) pozwala podać tag albo pełny digest; tag jest rozwiązywany do digestu. CD sprawdza, że obraz istnieje, i nie czeka na trwający build,
 - Azure Web App — deployment artefaktu `app-final` z wybranego buildu CI.
 
-Nie zakładaj, że CD buduje lub pushuje obraz Docker. Aktualny pipeline Container App wskazuje na istniejący obraz w Docker Hub.
+CD nie buduje ani nie pushuje obrazu Docker — robi to CI. Automatyczny trigger pobiera artefakt dokładnie z runu CI, który wywołał CD (`resources.pipeline.yerbowo_ci.runID`). Ręczne uruchomienie bez `ciBuildId` bierze najnowszy zakończony i udany build z `sourceBranch` (`buildVersionToDownload: latestFromBranch`), a z `ciBuildId` — dokładnie wskazany build (`specific`).
 
 ---
 
@@ -527,10 +603,9 @@ Nie zakładaj, że CD buduje lub pushuje obraz Docker. Aktualny pipeline Contain
 - CI backendu: .NET SDK 11.x.
 - Dockerfile backendu: obrazy .NET 11 (`sdk:11.0`, `aspnet:11.0-alpine`).
 - Angular: 16.2.x.
-- README/Dockerfile używają Node 20, natomiast pipeline frontendowy używa Node 18.x.
 - Protractor jest zachowany jako istniejące narzędzie E2E; nie migruj go bez osobnego zadania.
 - W `package.json` istnieje skrypt `npm run lint`, ale `angular.json` nie definiuje obecnie targetu `lint`; nie zakładaj, że ta komenda działa bez weryfikacji.
-- Repozytorium nie zawiera obecnie migracji EF Core; schema jest tworzona przez `EnsureCreatedAsync()`.
+- Repozytorium zawiera migracje EF Core w `YerbowoBackend/src/Yerbowo.Infrastructure/DAL/Migrations`; schemat tworzy `Database.MigrateAsync()`.
 
 ---
 
@@ -553,13 +628,14 @@ Dla zadania obejmującego więcej niż prostą lokalną poprawkę:
 
 Bez wyraźnego polecenia nie:
 
+- commituj, pushuj ani nie otwieraj PR-ów,
 - aktualizuj Angulara, .NET lub głównych bibliotek,
 - migruj Protractora na inne narzędzie,
 - zmieniaj strategii soft delete,
 - zmieniaj granic transakcji Unit of Work,
 - omijaj `IRequestDispatcher`/MediatR w kontrolerach,
 - usuwaj lub omijaj outbox/domain events,
-- dodawaj migracji EF Core lub zmieniaj strategii tworzenia bazy,
+- dodawaj nowych migracji EF Core lub zmieniaj strategii tworzenia bazy bez wyraźnego polecenia,
 - zmieniaj pipeline'ów i konfiguracji Azure,
 - wykonuj szerokich refaktoryzacji niezwiązanych z zadaniem,
 - zmieniaj publicznych kontraktów API bez analizy użyć frontendowych i testów.

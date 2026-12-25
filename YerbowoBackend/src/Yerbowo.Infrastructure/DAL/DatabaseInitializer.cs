@@ -9,7 +9,7 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
 
     public async Task Seed()
     {
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
 
         if (db.Users.Any())
             return;

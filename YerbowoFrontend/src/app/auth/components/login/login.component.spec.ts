@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { LoginComponent } from './login.component';
 import { AuthService } from 'src/app/auth/services/auth.service';
@@ -6,6 +7,12 @@ import { SocialAuthService } from '@abacritt/angularx-social-login';
 import { Router } from '@angular/router';
 import { of, throwError, Subject } from 'rxjs';
 import { FormsModule } from '@angular/forms';
+
+@Component({
+  selector: 'asl-google-signin-button',
+  template: ''
+})
+class GoogleSignInButtonStubComponent {}
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -36,7 +43,7 @@ describe('LoginComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      declarations: [LoginComponent],
+      declarations: [LoginComponent, GoogleSignInButtonStubComponent],
       imports: [FormsModule],
       providers: [
         { provide: AuthService, useValue: authServiceMock },
@@ -96,4 +103,19 @@ describe('LoginComponent', () => {
     socialAuthServiceMock.authState.next({ provider: 'GOOGLE', email: 'test@google.com' });
     expect(authServiceMock.loginWithSocial).toHaveBeenCalled();
   });
+
+  it('should handle Google auth state login error', () => {
+    authServiceMock.loginWithSocial.and.returnValue(throwError(() => 'Błąd Google'));
+    socialAuthServiceMock.authState.next({ provider: 'GOOGLE', email: 'test@google.com' });
+
+    expect(alertifyMock.error).toHaveBeenCalledWith('Błąd Google');
+  });
+
+  it('should handle loginWithSocial failure during Facebook login', fakeAsync(() => {
+    authServiceMock.loginWithSocial.and.returnValue(throwError(() => 'Błąd social'));
+    component.signInWithFB();
+    tick();
+
+    expect(alertifyMock.error).toHaveBeenCalledWith('Błąd podczas logowania przez Facebook');
+  }));
 });

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { SearchComponent } from './search.component';
 import { DataService } from 'src/app/core/services/data.service';
 import { BehaviorSubject } from 'rxjs';
@@ -19,6 +20,7 @@ describe('SearchComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [ SearchComponent ],
+      imports: [ RouterTestingModule ],
       providers: [
         { provide: DataService, useValue: dataServiceMock }
       ]

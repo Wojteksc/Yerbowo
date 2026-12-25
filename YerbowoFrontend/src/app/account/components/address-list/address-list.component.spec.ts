@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { AddressListComponent } from './address-list.component';
 import { ActivatedRoute } from '@angular/router';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
@@ -51,6 +52,7 @@ describe('AddressListComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [AddressListComponent, MockAddressCardComponent],
+      imports: [RouterTestingModule],
       providers: [
         { provide: AlertifyService, useValue: alertifySpy },
         { provide: AddressService, useValue: addressServiceSpy },

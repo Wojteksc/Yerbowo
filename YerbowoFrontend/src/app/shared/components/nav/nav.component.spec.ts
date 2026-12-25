@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
 import { NavComponent } from './nav.component';
 import { AuthService } from 'src/app/auth/services/auth.service';
@@ -10,7 +11,7 @@ describe('NavComponent', () => {
   let fixture: ComponentFixture<NavComponent>;
 
   let authServiceMock: any;
-  let routerMock: any;
+  let routerMock: Router;
   let socialAuthServiceMock: any;
 
   beforeEach(async () => {
@@ -21,22 +22,21 @@ describe('NavComponent', () => {
       decodedToken: { unique_name: 'testuser@example.com' }
     };
 
-    routerMock = {
-      navigate: jasmine.createSpy('navigate')
-    };
-
     socialAuthServiceMock = {
       signOut: jasmine.createSpy('signOut')
     };
 
     await TestBed.configureTestingModule({
       declarations: [NavComponent],
+      imports: [RouterTestingModule],
       providers: [
         { provide: AuthService, useValue: authServiceMock },
-        { provide: Router, useValue: routerMock },
         { provide: SocialAuthService, useValue: socialAuthServiceMock },
       ],
     }).compileComponents();
+
+    routerMock = TestBed.inject(Router);
+    spyOn(routerMock, 'navigate');
   });
 
   beforeEach(() => {

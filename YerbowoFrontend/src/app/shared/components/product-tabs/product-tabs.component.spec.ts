@@ -78,4 +78,15 @@ describe('ProductTabsComponent', () => {
     expect(component.recommended.length).toBe(0);
     expect(component.promotions.length).toBe(0);
   });
+
+  it('should default missing product arrays to empty', () => {
+    homeServiceMock.getProducts.and.returnValue(of({}));
+
+    component.loadProducts();
+
+    expect(component.bestsellers).toEqual([]);
+    expect(component.news).toEqual([]);
+    expect(component.recommended).toEqual([]);
+    expect(component.promotions).toEqual([]);
+  });
 });

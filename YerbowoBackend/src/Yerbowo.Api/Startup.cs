@@ -10,6 +10,7 @@ public class Startup(IConfiguration Configuration)
         services.AddHostOptions();
         services.AddApplicationServices();
         services.AddInfrastructureServices(Configuration);
+        services.AddHealthChecksOptions();
         services.AddAuthorizationOptions();
         services.AddCors();
         services.AddLocalization();

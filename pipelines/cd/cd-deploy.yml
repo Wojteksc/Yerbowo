@@ -7,14 +7,17 @@ resources:
   pipelines:
     - pipeline: yerbowo_ci
       source: Yerbowo-CI
-      trigger: none
+      trigger:
+        branches:
+          include:
+            - develop
 
 pool:
   vmImage: ubuntu-latest
 
 parameters:
 - name: sourceBranch
-  displayName: "Branch to deploy"
+  displayName: "Branch whose latest CI artifact will be deployed"
   type: string
   default: "develop"
 - name: deployContainer
@@ -26,9 +29,13 @@ parameters:
   type: boolean
   default: true
 - name: ciBuildId
-  displayName: 'CI build number (optional)'
+  displayName: 'CI build ID (runId from Yerbowo-CI, optional)'
   type: string
   default: ' '
+- name: imageTag
+  displayName: "Image override: 'auto' = digest recorded by CI, or a tag / repo@sha256 digest"
+  type: string
+  default: 'auto'
 
 variables:
 - group: docker-hub-auth 
@@ -40,8 +47,8 @@ variables:
   value: yerbowo-app-container
 - name: resourceGroup
   value: yerbowo
-- name: containerImage
-  value: 'wojtuchny/yerbowo-app:latest'
+- name: containerImageRepository
+  value: 'wojtuchny/yerbowo-app'
 
 #=========================
 # Web App Variables
@@ -54,11 +61,135 @@ variables:
   value: 'yerbowoapp'
 
 steps:
+# ========================
+# Download CI artifact
+# ========================
+
+# When this run was started by a completed Yerbowo-CI run, download exactly that
+# run's artifact. This pins the package and image digest to the run that
+# triggered CD, even if another CI run completes in the meantime.
+- ${{ if eq(parameters.ciBuildId, ' ') }}:
+  - task: DownloadPipelineArtifact@2
+    displayName: 'Download artifact from triggering CI run'
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'ResourceTrigger'), eq(variables['Resources.TriggeringAlias'], 'yerbowo_ci'))
+    inputs:
+      source: 'specific'
+      project: '$(System.TeamProject)'
+      pipeline: 'Yerbowo-CI'
+      buildVersionToDownload: 'specific'
+      runId: $(resources.pipeline.yerbowo_ci.runID)
+      artifact: 'app-final'
+      path: '$(System.DefaultWorkingDirectory)/ciArtifact'
+
+  # Manual run without ciBuildId: latest successful build on the selected branch.
+  # `latestFromBranch` matters: the task defaults to `latest`, which would ignore
+  # branchName and could deploy a feature branch build.
+  - task: DownloadPipelineArtifact@2
+    displayName: 'Download latest CI artifact from ${{ parameters.sourceBranch }}'
+    condition: and(succeeded(), or(ne(variables['Build.Reason'], 'ResourceTrigger'), ne(variables['Resources.TriggeringAlias'], 'yerbowo_ci')))
+    inputs:
+      source: 'specific'
+      project: '$(System.TeamProject)'
+      pipeline: 'Yerbowo-CI'
+      buildVersionToDownload: 'latestFromBranch'
+      branchName: refs/heads/${{ parameters.sourceBranch }}
+      artifact: 'app-final'
+      path: '$(System.DefaultWorkingDirectory)/ciArtifact'
+
+# Specific build by runId from Yerbowo-CI
+- ${{ if ne(parameters.ciBuildId, ' ') }}:
+  - task: DownloadPipelineArtifact@2
+    displayName: 'Download CI artifact from build ${{ parameters.ciBuildId }}'
+    inputs:
+      source: 'specific'
+      project: '$(System.TeamProject)'
+      pipeline: 'Yerbowo-CI'
+      buildVersionToDownload: 'specific'
+      runId: ${{ parameters.ciBuildId }}
+      artifact: 'app-final'
+      path: '$(System.DefaultWorkingDirectory)/ciArtifact'
+
+# Show which CI run triggered this deployment. Only meaningful for pipeline
+# resource triggers; manual runs do not have a triggering CI run.
+- bash: |
+    echo "Triggered by Yerbowo-CI run $(resources.pipeline.yerbowo_ci.runID) ($(resources.pipeline.yerbowo_ci.runName))"
+    echo "Commit: $(resources.pipeline.yerbowo_ci.sourceCommit)"
+  displayName: 'Log triggering CI run'
+  condition: eq(variables['Build.Reason'], 'ResourceTrigger')
+
 # ===========================
 # Deploy to Azure Container App
 # ===========================
+- bash: |
+    echo "$DOCKER_HUB_TOKEN" | docker login -u "$DOCKER_HUB_USERNAME" --password-stdin
+  displayName: 'Login to Docker Hub'
+  condition: eq('${{ parameters.deployContainer }}', true)
+  env:
+    DOCKER_HUB_USERNAME: $(dockerHubUsername)
+    DOCKER_HUB_TOKEN: $(dockerHubToken)
+
+# Deploy by immutable digest, never by a mutable tag. CI records the digest only
+# after a successful push, and Combine publishes app-final only after the Docker
+# stage succeeds, so the image is guaranteed to exist. No polling is needed.
+- bash: |
+    set -euo pipefail
+    repo="$(containerImageRepository)"
+    override="$IMAGE_TAG_PARAM"
+    artifactDir="$(System.DefaultWorkingDirectory)/ciArtifact"
+
+    tagFile="$artifactDir/docker-image-tag.txt"
+    if [ -f "$tagFile" ]; then
+      echo "CI recorded commit: $(tr -d '[:space:]' < "$tagFile")"
+    fi
+
+    if [ "$override" = "auto" ]; then
+      digestFile="$artifactDir/docker-image-digest.txt"
+      if [ ! -f "$digestFile" ]; then
+        echo "##vso[task.logissue type=error]Missing $digestFile. Run CI for the selected branch/build again so the artifact contains the image digest."
+        exit 1
+      fi
+      imageRef=$(tr -d '[:space:]' < "$digestFile")
+      echo "Using digest recorded by CI: $imageRef"
+    elif echo "$override" | grep -Eq '@sha256:[0-9a-f]{64}$'; then
+      imageRef="$override"
+      echo "Using image digest from parameter: $imageRef"
+    else
+      if ! echo "$override" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$'; then
+        echo "##vso[task.logissue type=error]Invalid Docker image tag: '$override'"
+        exit 1
+      fi
+      echo "Resolving tag $repo:$override to an immutable digest..."
+      if ! digest=$(docker buildx imagetools inspect "$repo:$override" | awk '/^Digest:/{print $2; exit}'); then
+        echo "##vso[task.logissue type=error]Could not inspect $repo:$override"
+        exit 1
+      fi
+      if ! echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+        echo "##vso[task.logissue type=error]Could not resolve a valid digest for $repo:$override (got '$digest')"
+        exit 1
+      fi
+      imageRef="$repo@$digest"
+      echo "Resolved $repo:$override -> $imageRef"
+    fi
+
+    if ! echo "$imageRef" | grep -Eq "^${repo}@sha256:[0-9a-f]{64}$"; then
+      echo "##vso[task.logissue type=error]Image reference must be ${repo}@sha256:<64 hex>: '$imageRef'"
+      exit 1
+    fi
+
+    # Fail fast if the image was deleted or is not readable with these credentials.
+    if ! docker buildx imagetools inspect "$imageRef" > /dev/null; then
+      echo "##vso[task.logissue type=error]Docker image is not available: $imageRef"
+      exit 1
+    fi
+
+    echo "##vso[task.setvariable variable=dockerImageRef]$imageRef"
+  displayName: 'Resolve immutable Docker image reference'
+  condition: eq('${{ parameters.deployContainer }}', true)
+  env:
+    IMAGE_TAG_PARAM: '${{ parameters.imageTag }}'
+
 - task: AzureCLI@2
-  displayName: 'Login to Docker Hub registry'
+  displayName: 'Configure Container App registry credentials'
   condition: eq('${{ parameters.deployContainer }}', true)
   inputs:
     azureSubscription: 'Azure subscription key vault'
@@ -80,43 +211,17 @@ steps:
     scriptType: bash
     scriptLocation: inlineScript
     inlineScript: |
-      echo "Deploying image $(containerImage) to Azure Container App $(containerAppName)..."
+      echo "Deploying image $(dockerImageRef) to Azure Container App $(containerAppName)..."
       az config set extension.use_dynamic_install=yes_without_prompt
 
       az containerapp update \
         --name $(containerAppName) \
         --resource-group $(resourceGroup) \
-        --image $(containerImage)
+        --image "$(dockerImageRef)"
 
 # ========================
 # Deploy to Azure Web App
 # ========================
-
-# Latest build from selected branch
-- ${{ if eq(parameters.ciBuildId, ' ') }}:
-  - task: DownloadPipelineArtifact@2
-    displayName: 'Download latest CI Artifact'
-    inputs:
-      source: 'specific'
-      project: '$(System.TeamProject)'
-      pipeline: 'Yerbowo-CI'
-      branchName: refs/heads/${{ parameters.sourceBranch }}
-      artifact: 'app-final'
-      path: '$(System.DefaultWorkingDirectory)/ciArtifact'
-
-# Specific build by runId from Yerbowo-CI
-- ${{ if ne(parameters.ciBuildId, ' ') }}:
-  - task: DownloadPipelineArtifact@2
-    displayName: 'Download specific CI Artifact'
-    inputs:
-      source: 'specific'
-      project: '$(System.TeamProject)'
-      pipeline: 'Yerbowo-CI'
-      runId: ${{ parameters.ciBuildId }}
-      artifact: 'app-final'
-      path: '$(System.DefaultWorkingDirectory)/ciArtifact'
-
-
 - task: AzureRmWebAppDeployment@4
   displayName: 'Deploy Azure App Service: Backend'
   condition: eq('${{ parameters.deployWebApp }}', true)
@@ -124,4 +229,4 @@ steps:
     azureSubscription: '$(ConnectedServiceName)'
     appType: '$(WebAppKind)'
     WebAppName: '$(WebAppName)'
-    packageForLinux: '$(System.DefaultWorkingDirectory)/ciArtifact/Yerbowo.Api'
+    package: '$(System.DefaultWorkingDirectory)/ciArtifact/Yerbowo.Api'

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { CartComponent } from './cart.component';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError, BehaviorSubject } from 'rxjs';
@@ -35,6 +36,7 @@ describe('CartComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [CartComponent],
+      imports: [RouterTestingModule],
       providers: [
         { provide: CartService, useValue: mockCartService },
         { provide: AlertifyService, useValue: mockAlertifyService },
@@ -100,6 +102,12 @@ describe('CartComponent', () => {
     const spy = spyOn(component as any, 'updateCart');
     component.handlePlus(1, 2);
     expect(spy).toHaveBeenCalledWith(1, 2);
+  });
+
+  it('should not report exceeded stock for a product missing from the cart', () => {
+    component.cart = mockCart;
+
+    expect(component.isStockExceeded(999, 5)).toBeFalse();
   });
 
   it('should update cart and notify on updateCart', () => {

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { AddressAddComponent } from './address-add.component';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AddressService } from 'src/app/account/services/address.service';
@@ -12,24 +13,22 @@ describe('AddressAddComponent', () => {
   let fixture: ComponentFixture<AddressAddComponent>;
   let addressServiceSpy: jasmine.SpyObj<AddressService>;
   let alertifySpy: jasmine.SpyObj<AlertifyService>;
-  let routerSpy: jasmine.SpyObj<Router>;
+  let router: Router;
 
   const authServiceMock = { decodedToken: { sub: 123 } } as AuthService;
 
   beforeEach(async () => {
     const addressServiceMock = jasmine.createSpyObj('AddressService', ['createAddress']);
     const alertifyServiceMock = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
-    const routerMock = jasmine.createSpyObj('Router', ['navigate']);
 
     await TestBed.configureTestingModule({
       declarations: [AddressAddComponent],
-      imports: [ReactiveFormsModule],
+      imports: [RouterTestingModule, ReactiveFormsModule],
       providers: [
         UntypedFormBuilder,
         { provide: AddressService, useValue: addressServiceMock },
         { provide: AuthService, useValue: authServiceMock },
-        { provide: AlertifyService, useValue: alertifyServiceMock },
-        { provide: Router, useValue: routerMock }
+        { provide: AlertifyService, useValue: alertifyServiceMock }
       ]
     }).compileComponents();
 
@@ -37,7 +36,8 @@ describe('AddressAddComponent', () => {
     component = fixture.componentInstance;
     addressServiceSpy = TestBed.inject(AddressService) as jasmine.SpyObj<AddressService>;
     alertifySpy = TestBed.inject(AlertifyService) as jasmine.SpyObj<AlertifyService>;
-    routerSpy = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
 
     fixture.detectChanges();
   });
@@ -104,7 +104,7 @@ describe('AddressAddComponent', () => {
       company: 'Firma'
     }));
     expect(alertifySpy.success).toHaveBeenCalledWith('Pomyślnie utworzono adres.');
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/moje-konto/adresy']);
+    expect(router.navigate).toHaveBeenCalledWith(['/moje-konto/adresy']);
   }));
 
   it('should call alertify.error on service error', fakeAsync(() => {
@@ -132,7 +132,7 @@ describe('AddressAddComponent', () => {
     tick();
 
     expect(alertifySpy.error).toHaveBeenCalledWith(errorResponse);
-    expect(routerSpy.navigate).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   }));
 
   it('should not submit if form is invalid', () => {
@@ -153,6 +153,6 @@ describe('AddressAddComponent', () => {
     expect(component.submitted).toBeTrue();
     expect(addressServiceSpy.createAddress).not.toHaveBeenCalled();
     expect(alertifySpy.success).not.toHaveBeenCalled();
-    expect(routerSpy.navigate).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });
