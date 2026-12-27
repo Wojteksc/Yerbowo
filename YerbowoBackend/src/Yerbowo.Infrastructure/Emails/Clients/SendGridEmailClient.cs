@@ -16,10 +16,14 @@ public class SendGridEmailClient : IEmailClient
         from = new EmailAddress(options.SenderEmail, options.SenderName);
     }
 
-    public async Task SendAsync(string templateId, string toEmail, object dynamicTemplateData)
+    public async Task SendAsync(
+        string templateId,
+        string toEmail,
+        object dynamicTemplateData,
+        CancellationToken cancellationToken = default)
     {
         var msg = MailHelper.CreateSingleTemplateEmail(from, new EmailAddress(toEmail), templateId, dynamicTemplateData);
-        var response = await client.SendEmailAsync(msg);
+        var response = await client.SendEmailAsync(msg, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {

@@ -14,6 +14,8 @@ public abstract class ApiTestBase : IAsyncLifetime
 
     protected IServiceScopeFactory ScopeFactory { get; private set; } = null!;
 
+    protected string DatabaseConnectionString => _databaseManager.ConnectionString;
+
     protected FakeEmailClient EmailClient { get; private set; } = null!;
 
     public User User { get; private set; } = null!;

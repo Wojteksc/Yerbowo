@@ -6,6 +6,8 @@ public class NewsletterInvitedEventHandler(IRequestDispatcher dispatcher)
 {
     public async Task Handle(NewsletterInvitedDomainEvent @event, CancellationToken cancellationToken)
     {
-        await dispatcher.ExecuteCommand(new SendNewsletterInvitationEmailCommand(@event.Email, @event.VerificationToken));
+        await dispatcher.ExecuteCommand(
+            new SendNewsletterInvitationEmailCommand(@event.Email, @event.VerificationToken),
+            cancellationToken);
     }
 }

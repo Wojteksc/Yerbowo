@@ -2,5 +2,5 @@
 
 public interface IEmailService<TTemplate>
 {
-    public Task SendAsync(string to, object dynamicTemplateData);
+    public Task SendAsync(string to, object dynamicTemplateData, CancellationToken cancellationToken = default);
 }

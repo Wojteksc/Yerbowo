@@ -7,31 +7,51 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
     private Address _adminAddress2;
     private Address _simpleUserAddress1;
 
-    public async Task Seed()
+    public async Task Seed(CancellationToken cancellationToken = default)
     {
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateAsync(cancellationToken);
 
-        if (db.Users.Any())
+        if (await db.Users.AnyAsync(cancellationToken))
             return;
 
-        await SeedUsers();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        await SeedCategories();
+        try
+        {
+            await SeedUsers(cancellationToken);
 
-        await SeedSubcategories();
+            await SeedCategories(cancellationToken);
 
-        await SeedYerbaMate();
+            await SeedSubcategories(cancellationToken);
 
-        await SeedYerbaMateSets();
+            await SeedYerbaMate(cancellationToken);
 
-        await SeedAddresses();
+            await SeedYerbaMateSets(cancellationToken);
 
-        await SeedOrdersWithItems();
+            await SeedAddresses(cancellationToken);
 
-        await UpdateProductStates();
+            await SeedOrdersWithItems(cancellationToken);
+
+            await UpdateProductStates(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+            }
+            catch (Exception rollbackException)
+            {
+                throw new AggregateException("Database seeding failed and rollback also failed.", ex, rollbackException);
+            }
+
+            throw;
+        }
     }
 
-    private async Task SeedAddresses()
+    private async Task SeedAddresses(CancellationToken cancellationToken)
     {
         _adminAddress1 = new Address(
             AddressIds.AdminHome,
@@ -82,13 +102,13 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
 
         foreach (var address in addresses)
         {
-            await db.Addresses.AddAsync(address);
+            await db.Addresses.AddAsync(address, cancellationToken);
         }
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task SeedUsers()
+    private async Task SeedUsers(CancellationToken cancellationToken)
     {
         var admin = new User(UserIds.Admin, "Woytech", "Wojciechowski", "user@example.com", "admin");
         var simpleUser = new User(UserIds.SimpleUser, "Adam", "Nowak", "user2@example.com", "user");
@@ -108,14 +128,14 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
         testUser.SetVerificationToken("Token");
         testUser.SetPassword(securedPassword);
 
-        await db.Users.AddAsync(admin);
-        await db.Users.AddAsync(simpleUser);
-        await db.Users.AddAsync(testUser);
+        await db.Users.AddAsync(admin, cancellationToken);
+        await db.Users.AddAsync(simpleUser, cancellationToken);
+        await db.Users.AddAsync(testUser, cancellationToken);
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task SeedCategories()
+    private async Task SeedCategories(CancellationToken cancellationToken)
     {
         var Categories = new Category[]
         {
@@ -126,11 +146,11 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
             new Category(CategoryIds.Herbs, "Zioła", "Kategoria 'Zioła'", "yerba-mate.png"),
         };
 
-        await db.AddRangeAsync(Categories);
-        await db.SaveChangesAsync();
+        await db.AddRangeAsync(Categories, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task SeedSubcategories()
+    private async Task SeedSubcategories(CancellationToken cancellationToken)
     {
         var subcategories = new Subcategory[]
         {
@@ -158,34 +178,35 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
             new Subcategory(SubcategoryIds.MedicinalHerbs, CategoryIds.Herbs, "Lecznicze", "Zioła lecznicze", "ziola-lecznicze.png"),
         };
 
-        await db.Subcategories.AddRangeAsync(subcategories);
-        await db.SaveChangesAsync();
+        await db.Subcategories.AddRangeAsync(subcategories, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task SeedYerbaMate()
+    private async Task SeedYerbaMate(CancellationToken cancellationToken)
     {
-        await SeedYerbaMateClassic();
+        await SeedYerbaMateClassic(cancellationToken);
 
-        await SeedYerbaMateSelected();
+        await SeedYerbaMateSelected(cancellationToken);
 
-        await SeedYerbaMateEco();
+        await SeedYerbaMateEco(cancellationToken);
 
-        await SeedYerbaMateStrong();
+        await SeedYerbaMateStrong(cancellationToken);
 
-        await SeedYerbaMateWithHerbs();
+        await SeedYerbaMateWithHerbs(cancellationToken);
 
-        await SeedYerbaMateGreen();
+        await SeedYerbaMateGreen(cancellationToken);
 
-        await SeedYerbaMateGentle();
+        await SeedYerbaMateGentle(cancellationToken);
 
-        await SeedYerbaMateFruits();
+        await SeedYerbaMateFruits(cancellationToken);
     }
 
-    private async Task SeedYerbaMateClassic()
+    private async Task SeedYerbaMateClassic(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateClassic", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.Amanda1Kg, SubcategoryIds.Classic, "1234", "AMANDA 1KG", rm.GetString("Amanda"), 38.45m, 38.45m, 43, ProductState.None, "amanda.jpg"), MonthsAgo(0)),
             (new Product(ProductIds.CampesinoClasica500g, SubcategoryIds.Classic, "2345", "CAMPESINO CLASICA 500G", rm.GetString("CampesinoClasica"), 21.70m, 21.70m, 34, ProductState.None, "campesino-clasica.jpg"), MonthsAgo(1)),
             (new Product(ProductIds.NoblezaGauchaMolienda500g, SubcategoryIds.Classic, "3456", "NOBLEZA GAUCHA MOLIENDA 500G", rm.GetString("NoblezaGauchaMolienda"), 25.70m, 25.70m, 100, ProductState.None, "nobleza-gaucha-molienda.jpg"), MonthsAgo(2)),
@@ -196,11 +217,12 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
             (new Product(ProductIds.AguantadoraTerere500g, SubcategoryIds.Classic, "0987", "AGUANTADORA TERERE 500G", rm.GetString("AguantadoraTerere"), 24.70m, 24.70m, 20, ProductState.None, "aguantadora-terere.jpg"), MonthsAgo(0)));
     }
 
-    private async Task SeedYerbaMateSelected()
+    private async Task SeedYerbaMateSelected(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateSelected", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.PajaritoSeleccionEspecial500g, SubcategoryIds.Selected, "s331", "PAJARITO SELECCION ESPECIAL 500G", rm.GetString("PajaritoSeleccionEspecial"), 20.95m, 20.95m, 40, ProductState.None, "pajarito-seleccion-especial.jpg"), MonthsAgo(5)),
             (new Product(ProductIds.KrausGauchoSinPalo500g, SubcategoryIds.Selected, "s432", "KRAUS GAUCHO SIN PALO 500G", rm.GetString("KrausGauchoSinPalo"), 26.45m, 26.45m, 50, ProductState.None, "kraus-gaucho-sin-palo.jpg"), MonthsAgo(1)),
             (new Product(ProductIds.AguantadoraSeleccionEspecial500g, SubcategoryIds.Selected, "s867", "AGUANTADORA SELECCION ESPECIAL 500G", rm.GetString("AguantadoraSeleccionEspecial"), 28.70m, 28.70m, 90, ProductState.None, "aguantadora-seleccion-especial.jpg"), MonthsAgo(4)),
@@ -208,65 +230,72 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
             (new Product(ProductIds.LaMercedCampoMonte500g, SubcategoryIds.Selected, "s321", "LA MERCED CAMPO&MONTE 500G", rm.GetString("LaMercedCampoMonte"), 28.70m, 31.45m, 25, ProductState.None, "la-merced-campo-monte.jpg"), MonthsAgo(4)));
     }
 
-    private async Task SeedYerbaMateEco()
+    private async Task SeedYerbaMateEco(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateEco", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.UnionSuave500g, SubcategoryIds.Eco, "e211", "UNION SUAVE 500G", rm.GetString("UnionSuave"), 21.70m, 21.70m, 90, ProductState.None, "union-suave.jpg"), MonthsAgo(1)),
             (new Product(ProductIds.AmandaOrganica500g, SubcategoryIds.Eco, "e111", "AMANDA ORGANICA 500G", rm.GetString("AmandaOrganica"), 31.96m, 31.96m, 100, ProductState.None, "amanda-organica.jpg"), MonthsAgo(3)));
     }
 
-    private async Task SeedYerbaMateStrong()
+    private async Task SeedYerbaMateStrong(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateStrong", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.ElPajaroDespaladaBio350g, SubcategoryIds.Strong, "s211", "EL PAJARO DESPALADA BIO 350G", rm.GetString("ElPajaroDespaladaBio"), 20.70m, 23.70m, 43, ProductState.None, "el-pajaro-despalada-bio.jpg"), MonthsAgo(0)),
             (new Product(ProductIds.TaraguiVitalityDespalada500g, SubcategoryIds.Strong, "s111", "TARAGUI VITALITY DESPALADA 500G", rm.GetString("TaraguiVitalityDespalada"), 22.70m, 22.70m, 4, ProductState.None, "taragui-vitality-despalada.jpg"), MonthsAgo(1)));
     }
 
-    private async Task SeedYerbaMateWithHerbs()
+    private async Task SeedYerbaMateWithHerbs(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateWithHerbs", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.PiporeListoMentaLimon500g, SubcategoryIds.WithHerbs, "z211", "PIPORE LISTO MENTA LIMON 500G", rm.GetString("PiporeListoMentaLimon"), 23.95m, 25.95m, 43, ProductState.None, "pipore-listo-menta-limon.jpg"), MonthsAgo(3)));
     }
 
-    private async Task SeedYerbaMateGreen()
+    private async Task SeedYerbaMateGreen(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateGreen", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.MateGreenGuarana250g, SubcategoryIds.Green, "g211", "MATE GREEN GUARANA 250G", rm.GetString("MateGreenGuarana"), 17.70m, 17.70m, 3, ProductState.None, "mate-green-guarana.jpg"), MonthsAgo(5)));
     }
 
-    private async Task SeedYerbaMateGentle()
+    private async Task SeedYerbaMateGentle(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateGentle", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.LaTranquera500g, SubcategoryIds.Gentle, "ge211", "LA TRANQUERA 500G", rm.GetString("LaTranquera"), 37.30m, 37.30m, 42, ProductState.None, "la-tranquera.jpg"), MonthsAgo(3)));
     }
 
-    private async Task SeedYerbaMateFruits()
+    private async Task SeedYerbaMateFruits(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateFruits", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.CbseSiluetaNaranja500g, SubcategoryIds.Fruits, "f211", "CBSE SILUETA NARANJA POMARAŃCZOWA 500G", rm.GetString("CbseSiluetaNaranjaOrange"), 27.95m, 27.95m, 3, ProductState.None, "cbse-silueta-naranja-orange.jpg"), MonthsAgo(3)));
     }
 
-    private async Task SeedYerbaMateSets()
+    private async Task SeedYerbaMateSets(CancellationToken cancellationToken)
     {
         var rm = new ResourceManager("Yerbowo.Infrastructure.Resources.YerbaMateSets", Assembly.GetExecutingAssembly());
 
         await SeedProducts(
+            cancellationToken,
             (new Product(ProductIds.AmandaRojaSet, SubcategoryIds.YerbaholicSets, "f211", "ZESTAW YERBA MATE AMANDA ROJA", rm.GetString("AmandaRojaWithCeramicMateCupAndBombilla"), 81.48m, 81.48m, 2, ProductState.None, "amanda-roja-with-ceramic-mate-cup-and-bombilla.jpg"), MonthsAgo(3)));
     }
 
-    private async Task SeedOrdersWithItems()
+    private async Task SeedOrdersWithItems(CancellationToken cancellationToken)
     {
         var OrderItems1 = CreateOrderItems(
             (OrderItemIds.OrderItem1, ProductIds.BaraoDeCotegipePremium1Kg, 4, 36.45m),
@@ -315,7 +344,7 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
 
         foreach (var order in orders)
         {
-            await db.Orders.AddAsync(order);
+            await db.Orders.AddAsync(order, cancellationToken);
         }
 
         StampDates(db, OrderItems1, MonthsAgo(2));
@@ -324,22 +353,22 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
         StampDates(db, OrderItems4, MonthsAgo(3));
         StampDates(db, OrderItems5, MonthsAgo(2));
 
-        await db.SaveChangesAsync(isCurrentDate: false);
+        await db.SaveChangesAsync(isCurrentDate: false, cancellationToken);
     }
 
-    private async Task UpdateProductStates()
+    private async Task UpdateProductStates(CancellationToken cancellationToken)
     {
-        IEnumerable<Product> bestsellersProducts = await GetBestsellersProducts();
-        await UpdateProducts(bestsellersProducts, ProductState.Bestseller);
+        IEnumerable<Product> bestsellersProducts = await GetBestsellersProducts(cancellationToken);
+        await UpdateProducts(bestsellersProducts, ProductState.Bestseller, cancellationToken);
 
-        IEnumerable<Product> newsProduct = await GetNewsProducts();
-        await UpdateProducts(newsProduct, ProductState.New);
+        IEnumerable<Product> newsProduct = await GetNewsProducts(cancellationToken);
+        await UpdateProducts(newsProduct, ProductState.New, cancellationToken);
 
-        IEnumerable<Product> promotionProducts = await GetPromotionsProducts();
-        await UpdateProducts(promotionProducts, ProductState.Promotion);
+        IEnumerable<Product> promotionProducts = await GetPromotionsProducts(cancellationToken);
+        await UpdateProducts(promotionProducts, ProductState.Promotion, cancellationToken);
     }
 
-    private async Task<IEnumerable<Product>> GetBestsellersProducts()
+    private async Task<IEnumerable<Product>> GetBestsellersProducts(CancellationToken cancellationToken)
     {
         var productIds = await (from p in db.Products
                           join oi in db.OrderItems on p.Id equals oi.ProductId
@@ -347,24 +376,27 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
                           group s by new { s.ProductId, s.Quantity } into g
                           orderby g.Sum(x => x.Quantity) descending
                           select g.Key.ProductId
-                            ).Take(8).ToListAsync();
+                            ).Take(8).ToListAsync(cancellationToken);
 
         var products = db.Products.Where(p => productIds.Contains(p.Id));
 
         return products;
     }
 
-    private async Task<IEnumerable<Product>> GetNewsProducts()
+    private async Task<IEnumerable<Product>> GetNewsProducts(CancellationToken cancellationToken)
     {
-        return await db.Products.OrderByDescending(x => x.Id).Take(4).ToListAsync();
+        return await db.Products.OrderByDescending(x => x.Id).Take(4).ToListAsync(cancellationToken);
     }
 
-    private async Task<IEnumerable<Product>> GetPromotionsProducts()
+    private async Task<IEnumerable<Product>> GetPromotionsProducts(CancellationToken cancellationToken)
     {
-        return await db.Products.Where(p => p.Price.Value != p.OldPrice.Value).ToListAsync();
+        return await db.Products.Where(p => p.Price.Value != p.OldPrice.Value).ToListAsync(cancellationToken);
     }
 
-    private async Task UpdateProducts(IEnumerable<Product> products, ProductState state)
+    private async Task UpdateProducts(
+        IEnumerable<Product> products,
+        ProductState state,
+        CancellationToken cancellationToken)
     {
         foreach (var product in products)
         {
@@ -373,18 +405,20 @@ public class DatabaseInitializer(YerbowoContext db, IPasswordManager passwordMan
 
         db.Products.UpdateRange(products);
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task SeedProducts(params (Product product, DateTime createdAt)[] products)
+    private async Task SeedProducts(
+        CancellationToken cancellationToken,
+        params (Product product, DateTime createdAt)[] products)
     {
         foreach (var (product, createdAt) in products)
         {
-            await db.Products.AddAsync(product);
+            await db.Products.AddAsync(product, cancellationToken);
             StampDates(db, product, createdAt);
         }
 
-        await db.SaveChangesAsync(isCurrentDate: false);
+        await db.SaveChangesAsync(isCurrentDate: false, cancellationToken);
     }
 
     private static List<OrderItem> CreateOrderItems(

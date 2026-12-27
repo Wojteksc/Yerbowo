@@ -6,6 +6,8 @@ public class NewsletterSubscribedEventHandler(IRequestDispatcher dispatcher)
 {
     public async Task Handle(NewsletterSubscribedDomainEvent @event, CancellationToken cancellationToken)
     {
-        await dispatcher.ExecuteCommand(new SendDiscountCouponEmailCommand(@event.Email, @event.VerificationToken));
+        await dispatcher.ExecuteCommand(
+            new SendDiscountCouponEmailCommand(@event.Email, @event.VerificationToken),
+            cancellationToken);
     }
 }

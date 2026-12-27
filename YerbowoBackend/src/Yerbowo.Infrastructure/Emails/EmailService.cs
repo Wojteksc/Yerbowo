@@ -14,6 +14,9 @@ public class EmailService<TTemplate> : IEmailService<TTemplate>
         templateId = options.Value.GetTemplateId(templateName);
     }
 
-    public virtual async Task SendAsync(string toEmail, object dynamicTemplateData)
-        => await emailClient.SendAsync(templateId, toEmail, dynamicTemplateData);
+    public virtual async Task SendAsync(
+        string toEmail,
+        object dynamicTemplateData,
+        CancellationToken cancellationToken = default)
+        => await emailClient.SendAsync(templateId, toEmail, dynamicTemplateData, cancellationToken);
 }

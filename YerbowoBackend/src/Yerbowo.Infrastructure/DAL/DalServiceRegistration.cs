@@ -16,6 +16,7 @@ public static class DalServiceRegistration
         services.Decorate(typeof(IRequestHandler<>), typeof(UnitOfWorkCommandHandlerDecorator<>));
         services.Decorate(typeof(IRequestHandler<,>), typeof(UnitOfWorkCommandHandlerDecorator<,>));
 
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddHostedService<DatabaseInitializerJob>();
         services.AddHostedService<OutboxMessagesJob>();
         services.AddSingleton<InsertOutboxMessagesInterceptor>();

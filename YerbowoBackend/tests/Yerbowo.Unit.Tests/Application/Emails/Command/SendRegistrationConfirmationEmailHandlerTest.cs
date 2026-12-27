@@ -7,7 +7,7 @@ public class SendRegistrationConfirmationEmailHandlerTest
     private const string BaseUrl = "http://localhost:5000";
     private readonly Mock<IEmailService<RegistrationConfirmationTemplate>> _emailServiceMock;
     private readonly SendRegistrationConfirmationEmailHandler _handler;
-    private (string To, object Data)? _sentEmail;
+    private (string To, object Data, CancellationToken CancellationToken)? _sentEmail;
 
     public SendRegistrationConfirmationEmailHandlerTest()
     {
@@ -23,10 +23,13 @@ public class SendRegistrationConfirmationEmailHandlerTest
 
         SetupEmailService();
 
-        await _handler.Handle(request, CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+
+        await _handler.Handle(request, cts.Token);
 
         _sentEmail.Should().NotBeNull(because: "email should be sent");
         _sentEmail!.Value.To.Should().Be(request.Email, because: "email should be sent to the recipient");
+        _sentEmail.Value.CancellationToken.Should().Be(cts.Token);
 
         var templateData = JsonSerializer.SerializeToElement(_sentEmail.Value.Data);
         templateData.GetProperty("RecipientName").GetString().Should().Be(request.FirstName);
@@ -36,7 +39,8 @@ public class SendRegistrationConfirmationEmailHandlerTest
 
     private void SetupEmailService() =>
         _emailServiceMock
-            .Setup(x => x.SendAsync(It.IsAny<string>(), It.IsAny<object>()))
-            .Callback<string, object>((to, data) => _sentEmail = (to, data))
+            .Setup(x => x.SendAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
+            .Callback<string, object, CancellationToken>((to, data, cancellationToken) =>
+                _sentEmail = (to, data, cancellationToken))
             .Returns(Task.CompletedTask);
 }

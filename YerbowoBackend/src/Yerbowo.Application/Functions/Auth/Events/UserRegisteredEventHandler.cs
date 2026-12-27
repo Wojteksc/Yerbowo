@@ -7,6 +7,7 @@ public class UserRegisteredEventHandler(IRequestDispatcher dispatcher) : INotifi
     {
         await dispatcher.ExecuteCommand(
             new SendRegistrationConfirmationEmailCommand(
-                @event.FirstName, @event.Email, @event.VerificationToken));
+                @event.FirstName, @event.Email, @event.VerificationToken),
+            cancellationToken);
     }
 }

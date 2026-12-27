@@ -18,7 +18,11 @@ public class MailgunEmailClient : IEmailClient
         restClient = new RestClient(optionsRest);
     }
 
-    public async Task SendAsync(string templateId, string toEmail, object dynamicTemplateData)
+    public async Task SendAsync(
+        string templateId,
+        string toEmail,
+        object dynamicTemplateData,
+        CancellationToken cancellationToken = default)
     {
         var request = new RestRequest(emailOptions.Mailgun.DomainPath, Method.Post);
         request.AlwaysMultipartFormData = true;
@@ -27,7 +31,7 @@ public class MailgunEmailClient : IEmailClient
         request.AddParameter("template", templateId);
         request.AddParameter("h:X-Mailgun-Variables", JsonSerializer.Serialize(dynamicTemplateData));
 
-        var response = await restClient.ExecuteAsync(request);
+        var response = await restClient.ExecuteAsync(request, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {

@@ -11,6 +11,6 @@ public class SendNewsletterInvitationEmailHandler(
             ConfirmationLink = $"{settings.BaseUrl}/newsletter/subscribe?email={request.Email}&token={request.VerificationToken}"
         };
 
-        await emailService.SendAsync(request.Email, dynamicTemplateData);
+        await emailService.SendAsync(request.Email, dynamicTemplateData, cancellationToken);
     }
 }

@@ -221,7 +221,7 @@ public class NewsletterControllerTest(IntegrationTestFixture fixture) : ApiTestB
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<OutboxMessagesJob>>();
         var jsonOptions = scope.ServiceProvider.GetRequiredService<IInterfaceConverterJsonOptions>();
 
-        var job = new OutboxMessagesJob(ScopeFactory, logger, jsonOptions);
+        var job = new OutboxMessagesJob(ScopeFactory, logger, jsonOptions, TimeProvider.System);
 
         await job.ProcessOutboxMessages(CancellationToken.None);
     }
