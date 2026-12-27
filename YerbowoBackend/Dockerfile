@@ -1,13 +1,13 @@
 # =======================
 # STAGE 1: Angular build
 # =======================
-FROM node:20-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 
 WORKDIR /app/frontend
 
-# Copy package files separately to optimize Docker layer caching during npm install
+# Copy package files separately to optimize Docker layer caching during npm ci
 COPY YerbowoFrontend/package.json YerbowoFrontend/package-lock.json ./
-RUN npm install
+RUN npm ci
 
 # Copy all frontend source files and build the Angular app in production mode
 COPY YerbowoFrontend/ ./

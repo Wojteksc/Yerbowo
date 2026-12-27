@@ -1,40 +1,50 @@
-import { ActivatedRouteSnapshot, Router } from '@angular/router';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import type { Mocked } from 'vitest';
+import { firstValueFrom, of, throwError, Observable } from 'rxjs';
 import { Cart } from '../models/cart';
 import { AlertifyService } from '../../core/services/alertify.service';
 import { CartService } from '../services/cart.service';
-import { CartResolver } from './cart.resolver';
+import { cartResolver } from './cart.resolver';
 
-describe('CartResolver', () => {
-  let resolver: CartResolver;
-  let cartService: jasmine.SpyObj<CartService>;
-  let router: jasmine.SpyObj<Router>;
-  let alertify: jasmine.SpyObj<AlertifyService>;
+describe('cartResolver', () => {
+  let cartService: Mocked<Pick<CartService, 'get'>>;
+  let router: Mocked<Pick<Router, 'navigate'>>;
+  let alertify: Mocked<Pick<AlertifyService, 'error'>>;
 
   const route = {} as ActivatedRouteSnapshot;
+  const state = {} as RouterStateSnapshot;
+
+  const runResolver = () => TestBed.runInInjectionContext(() => cartResolver(route, state)) as Observable<Cart>;
 
   beforeEach(() => {
-    cartService = jasmine.createSpyObj('CartService', ['get']);
-    router = jasmine.createSpyObj('Router', ['navigate']);
-    alertify = jasmine.createSpyObj('AlertifyService', ['error']);
+    cartService = { get: vi.fn() };
+    router = { navigate: vi.fn() };
+    alertify = { error: vi.fn() };
 
-    resolver = new CartResolver(cartService, router, alertify);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: CartService, useValue: cartService },
+        { provide: Router, useValue: router },
+        { provide: AlertifyService, useValue: alertify }
+      ]
+    });
   });
 
   it('should return the cart', async () => {
     const cart = { items: [], sum: 0, totalItems: 0 } as Cart;
-    cartService.get.and.returnValue(of(cart));
+    cartService.get.mockReturnValue(of(cart));
 
-    const result = await firstValueFrom(resolver.resolve(route));
+    const result = await firstValueFrom(runResolver());
 
     expect(result).toBe(cart);
     expect(cartService.get).toHaveBeenCalled();
   });
 
   it('should show an error and navigate home when loading fails', async () => {
-    cartService.get.and.returnValue(throwError(() => 'error'));
+    cartService.get.mockReturnValue(throwError(() => 'error'));
 
-    const result = await firstValueFrom(resolver.resolve(route));
+    const result = await firstValueFrom(runResolver());
 
     expect(result).toBeNull();
     expect(alertify.error).toHaveBeenCalledWith('Błąd podczas pobrania danych');

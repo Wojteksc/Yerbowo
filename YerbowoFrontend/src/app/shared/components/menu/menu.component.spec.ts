@@ -1,6 +1,5 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NavigationEnd, Router } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NavigationEnd, Router, provideRouter, RouterModule } from '@angular/router';
 import { ElementRef } from '@angular/core';
 import { Subject } from 'rxjs';
 
@@ -13,15 +12,20 @@ describe('MenuComponent', () => {
   let menuState: MenuStateService;
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await TestBed.configureTestingModule({
-      declarations: [MenuComponent],
-      imports: [RouterTestingModule]
+      imports: [RouterModule, MenuComponent],
+      providers: [provideRouter([])]
     }).compileComponents();
 
     menuState = TestBed.inject(MenuStateService);
     fixture = TestBed.createComponent(MenuComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('should create', () => {
@@ -32,25 +36,25 @@ describe('MenuComponent', () => {
     const link = document.createElement('a');
     link.className = 'top-menu-items-link';
 
-    expect(component.isClickedLink(link)).toBeTrue();
+    expect(component.isClickedLink(link)).toBe(true);
   });
 
   it('isClickedLink should return false for other elements', () => {
     const other = document.createElement('div');
     other.className = 'top-menu-items';
 
-    expect(component.isClickedLink(other)).toBeFalse();
+    expect(component.isClickedLink(other)).toBe(false);
   });
 
   it('isClickedLink should return true for a link with additional classes', () => {
     const link = document.createElement('a');
     link.className = 'top-menu-items-link top-menu-all-link';
 
-    expect(component.isClickedLink(link)).toBeTrue();
+    expect(component.isClickedLink(link)).toBe(true);
   });
 
   it('clickedMenuItem should check the clicked target', () => {
-    spyOn(component, 'isClickedLink').and.returnValue(true);
+    vi.spyOn(component, 'isClickedLink').mockReturnValue(true);
     const target = document.createElement('a');
 
     component.clickedMenuItem({ target } as unknown as MouseEvent);
@@ -58,16 +62,16 @@ describe('MenuComponent', () => {
     expect(component.isClickedLink).toHaveBeenCalledWith(target);
   });
 
-  it('collapseMenu should close the mobile menu', fakeAsync(() => {
+  it('collapseMenu should close the mobile menu', async () => {
     menuState.open();
     fixture.detectChanges();
 
     component.collapseMenu();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(menuState.isOpen).toBeFalse();
-  }));
+    expect(menuState.isOpen).toBe(false);
+  });
 
   it('toggleCategory should open and close the selected category', () => {
     component.toggleCategory(1);
@@ -86,7 +90,7 @@ describe('MenuComponent', () => {
     expect(links.length).toBe(26);
     links.forEach(link => {
       expect(link.getAttribute('href')).toMatch(/^\/sklep\//);
-      expect(link.hasAttribute('disabled')).toBeFalse();
+      expect(link.hasAttribute('disabled')).toBe(false);
     });
     expect(findLink('KLASYCZNE')?.getAttribute('href')).toBe('/sklep/yerba-mate/klasyczne');
     expect(findLink('WYSELEKCJONOWANE')?.getAttribute('href')).toBe(
@@ -137,99 +141,99 @@ describe('MenuComponent', () => {
     fixture.detectChanges();
 
     expect(categoryButton.getAttribute('aria-expanded')).toBe('true');
-    expect(firstItem.classList.contains('open')).toBeTrue();
+    expect(firstItem.classList.contains('open')).toBe(true);
   });
 
-  it('should close the menu on NavigationEnd', fakeAsync(() => {
+  it('should close the menu on NavigationEnd', async () => {
     const router = TestBed.inject(Router);
     menuState.open();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
     (router.events as Subject<unknown>).next(new NavigationEnd(1, '/sklep', '/sklep'));
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(menuState.isOpen).toBeFalse();
-    expect(component.menuOpen).toBeFalse();
-  }));
+    expect(menuState.isOpen).toBe(false);
+    expect(component.menuOpen).toBe(false);
+  });
 
   it('should ignore document keydown when menu is closed', () => {
     const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
 
     component.onDocumentKeydown(event);
 
-    expect(event.defaultPrevented).toBeFalse();
-    expect(menuState.isOpen).toBeFalse();
+    expect(event.defaultPrevented).toBe(false);
+    expect(menuState.isOpen).toBe(false);
   });
 
-  it('should close the menu on Escape and ignore other keys while open', fakeAsync(() => {
+  it('should close the menu on Escape and ignore other keys while open', async () => {
     menuState.open();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
     const enterEvent = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
     component.onDocumentKeydown(enterEvent);
-    expect(enterEvent.defaultPrevented).toBeFalse();
-    expect(menuState.isOpen).toBeTrue();
+    expect(enterEvent.defaultPrevented).toBe(false);
+    expect(menuState.isOpen).toBe(true);
 
     const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     component.onDocumentKeydown(escapeEvent);
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(escapeEvent.defaultPrevented).toBeTrue();
-    expect(menuState.isOpen).toBeFalse();
-    expect(component.menuOpen).toBeFalse();
-  }));
+    expect(escapeEvent.defaultPrevented).toBe(true);
+    expect(menuState.isOpen).toBe(false);
+    expect(component.menuOpen).toBe(false);
+  });
 
-  it('should update body class and restore focus when toggling the drawer', fakeAsync(() => {
+  it('should update body class and restore focus when toggling the drawer', async () => {
     const trigger = document.createElement('button');
     document.body.appendChild(trigger);
     trigger.focus();
     const closeButton = component.closeButton!.nativeElement;
-    const closeButtonFocusSpy = spyOn(closeButton, 'focus').and.callThrough();
+    const closeButtonFocusSpy = vi.spyOn(closeButton, 'focus');
 
     menuState.open();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(component.menuOpen).toBeTrue();
-    expect(document.body.classList.contains('menu-open')).toBeTrue();
+    expect(component.menuOpen).toBe(true);
+    expect(document.body.classList.contains('menu-open')).toBe(true);
     expect(closeButtonFocusSpy).toHaveBeenCalled();
 
     trigger.blur();
     component.closeMenu();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(component.menuOpen).toBeFalse();
-    expect(document.body.classList.contains('menu-open')).toBeFalse();
+    expect(component.menuOpen).toBe(false);
+    expect(document.body.classList.contains('menu-open')).toBe(false);
     expect(document.activeElement).toBe(trigger);
 
     trigger.remove();
-  }));
+  });
 
-  it('should return early from focus trap when drawer is missing or empty', fakeAsync(() => {
+  it('should return early from focus trap when drawer is missing or empty', async () => {
     menuState.open();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
     component.drawer = undefined;
     const missingDrawerEvent = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
     component.onDocumentKeydown(missingDrawerEvent);
-    expect(missingDrawerEvent.defaultPrevented).toBeFalse();
+    expect(missingDrawerEvent.defaultPrevented).toBe(false);
 
     component.drawer = new ElementRef(document.createElement('div'));
     const emptyDrawerEvent = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
     component.onDocumentKeydown(emptyDrawerEvent);
-    expect(emptyDrawerEvent.defaultPrevented).toBeFalse();
-  }));
+    expect(emptyDrawerEvent.defaultPrevented).toBe(false);
+  });
 
-  it('should trap focus inside the drawer', fakeAsync(() => {
+  it('should trap focus inside the drawer', async () => {
     menuState.open();
     fixture.detectChanges();
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
 
     const first = document.createElement('button');
     const hidden = document.createElement('button');
@@ -246,13 +250,13 @@ describe('MenuComponent', () => {
     first.focus();
     const forwardFromFirst = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
     component.onDocumentKeydown(forwardFromFirst);
-    expect(forwardFromFirst.defaultPrevented).toBeFalse();
+    expect(forwardFromFirst.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(first);
 
     last.focus();
     const forwardFromLast = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
     component.onDocumentKeydown(forwardFromLast);
-    expect(forwardFromLast.defaultPrevented).toBeTrue();
+    expect(forwardFromLast.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(first);
 
     const backwardFromFirst = new KeyboardEvent('keydown', {
@@ -261,7 +265,7 @@ describe('MenuComponent', () => {
       cancelable: true
     });
     component.onDocumentKeydown(backwardFromFirst);
-    expect(backwardFromFirst.defaultPrevented).toBeTrue();
+    expect(backwardFromFirst.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(last);
 
     const backwardFromLast = new KeyboardEvent('keydown', {
@@ -270,11 +274,39 @@ describe('MenuComponent', () => {
       cancelable: true
     });
     component.onDocumentKeydown(backwardFromLast);
-    expect(backwardFromLast.defaultPrevented).toBeFalse();
+    expect(backwardFromLast.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(last);
 
     first.remove();
     hidden.remove();
     last.remove();
-  }));
+  });
+
+  it('should close the menu on Escape keydown event dispatched on document', async () => {
+    menuState.open();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1);
+
+    const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    document.dispatchEvent(escapeEvent);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(escapeEvent.defaultPrevented).toBe(true);
+    expect(menuState.isOpen).toBe(false);
+    expect(component.menuOpen).toBe(false);
+  });
+
+  it('should close the menu safely when the previously focused element cannot be focused', async () => {
+    menuState.open();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1);
+    component['previouslyFocused'] = {} as HTMLElement;
+
+    expect(() => component.closeMenu()).not.toThrow();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(component.menuOpen).toBe(false);
+  });
 });

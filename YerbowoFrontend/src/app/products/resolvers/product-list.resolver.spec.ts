@@ -1,52 +1,67 @@
-import { ActivatedRouteSnapshot, Router } from '@angular/router';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import type { Mocked } from 'vitest';
+import { firstValueFrom, of, throwError, Observable } from 'rxjs';
 import { ProductCard } from '../models/productCard';
 import { PaginatedResult } from '../../shared/models/pagination';
 import { AlertifyService } from '../../core/services/alertify.service';
 import { ProductService } from '../services/product.service';
-import { ProductListResolver } from './product-list.resolver';
+import { productListResolver } from './product-list.resolver';
 
-describe('ProductListResolver', () => {
-  let resolver: ProductListResolver;
-  let productService: jasmine.SpyObj<ProductService>;
-  let router: jasmine.SpyObj<Router>;
-  let alertify: jasmine.SpyObj<AlertifyService>;
+describe('productListResolver', () => {
+  let productService: Mocked<Pick<ProductService, 'getProducts'>>;
+  let router: Mocked<Pick<Router, 'navigate'>>;
+  let alertify: Mocked<Pick<AlertifyService, 'error'>>;
 
-  const route = { params: { category: 'herbata', subcategory: 'zielona' } } as unknown as ActivatedRouteSnapshot;
+  const route = {
+    params: { category: 'herbata', subcategory: 'zielona' }
+  } as unknown as ActivatedRouteSnapshot;
+  const categoryRoute = {
+    params: { category: 'yerba-mate' }
+  } as unknown as ActivatedRouteSnapshot;
+  const state = {} as RouterStateSnapshot;
+
+  const runResolver = (resolvedRoute: ActivatedRouteSnapshot) =>
+    TestBed.runInInjectionContext(() => productListResolver(resolvedRoute, state)) as Observable<PaginatedResult<ProductCard[]>>;
 
   beforeEach(() => {
-    productService = jasmine.createSpyObj('ProductService', ['getProducts']);
-    router = jasmine.createSpyObj('Router', ['navigate']);
-    alertify = jasmine.createSpyObj('AlertifyService', ['error']);
+    productService = { getProducts: vi.fn() };
+    router = { navigate: vi.fn() };
+    alertify = { error: vi.fn() };
 
-    resolver = new ProductListResolver(productService, router, alertify);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ProductService, useValue: productService },
+        { provide: Router, useValue: router },
+        { provide: AlertifyService, useValue: alertify }
+      ]
+    });
   });
 
   it('should return the first page of products for the route category', async () => {
     const products = { result: [] } as PaginatedResult<ProductCard[]>;
-    productService.getProducts.and.returnValue(of(products));
+    productService.getProducts.mockReturnValue(of(products));
 
-    const result = await firstValueFrom(resolver.resolve(route));
+    const result = await firstValueFrom(runResolver(route));
 
     expect(result).toBe(products);
     expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'herbata', 'zielona');
   });
 
   it('should allow browsing a whole category without a subcategory', async () => {
-    const categoryRoute = { params: { category: 'yerba-mate' } } as unknown as ActivatedRouteSnapshot;
     const products = { result: [] } as PaginatedResult<ProductCard[]>;
-    productService.getProducts.and.returnValue(of(products));
+    productService.getProducts.mockReturnValue(of(products));
 
-    const result = await firstValueFrom(resolver.resolve(categoryRoute));
+    const result = await firstValueFrom(runResolver(categoryRoute));
 
     expect(result).toBe(products);
     expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'yerba-mate', undefined);
   });
 
   it('should show an error and navigate home when loading fails', async () => {
-    productService.getProducts.and.returnValue(throwError(() => 'error'));
+    productService.getProducts.mockReturnValue(throwError(() => 'error'));
 
-    const result = await firstValueFrom(resolver.resolve(route));
+    const result = await firstValueFrom(runResolver(route));
 
     expect(result).toBeNull();
     expect(alertify.error).toHaveBeenCalledWith('Błąd podczas pobrania danych');

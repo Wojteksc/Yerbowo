@@ -1,16 +1,22 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup, FormBuilder, Validators, ValidatorFn, AbstractControl } from '@angular/forms';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { FormGroup, FormBuilder, Validators, ValidatorFn, AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { User } from 'src/app/shared/models/user';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
+import { NgClass } from '@angular/common';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-register',
   templateUrl: './register.component.html',
   styleUrls: ['../../../shared/styles/form-center.css', './register.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    ReactiveFormsModule,
+    NgClass
+  ],
 })
 export class RegisterComponent implements OnInit {
   registerForm: FormGroup;

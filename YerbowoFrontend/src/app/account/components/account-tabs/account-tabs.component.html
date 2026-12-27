@@ -1,5 +1,7 @@
 <section class="account-tabs">
-  <h3 class="account-greeting" *ngIf="userName">Witaj {{ userName | titlecase }}</h3>
+  @if (userName) {
+    <h3 class="account-greeting">Witaj {{ userName | titlecase }}</h3>
+  }
   <nav aria-label="Nawigacja konta">
     <div class="grid-account-tabs">
       <a class="grid-account-tabs-item text-center" [routerLink]="['/moje-konto/dane']" routerLinkActive="active">Moje konto</a>

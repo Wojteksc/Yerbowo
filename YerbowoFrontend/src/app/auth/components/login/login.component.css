@@ -48,15 +48,26 @@
 
 .subgrid-social-login {
   display: grid;
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
+.subgrid-social-login .loginBtn {
+  min-height: 40px;
+  height: 40px;
+}
+
 .google-signin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
+  display: block;
+  width: 100%;
+  min-height: 40px;
+}
+
+.google-signin > div {
+  width: 100% !important;
 }
 
 .auth-switch {

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AccountTabsComponent } from './account-tabs.component';
 import { AuthService } from 'src/app/auth/services/auth.service';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { By } from '@angular/platform-browser';
 
 describe('AccountTabsComponent', () => {
@@ -15,9 +15,9 @@ describe('AccountTabsComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
-      declarations: [AccountTabsComponent],
+      imports: [RouterModule, AccountTabsComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: authServiceMock }
       ]
     }).compileComponents();
@@ -60,8 +60,8 @@ describe('AccountTabsComponent', () => {
     ];
 
     links.forEach((linkDe, index) => {
-      const routerLink = linkDe.attributes['ng-reflect-router-link'];
-      expect(routerLink).toBe(expected[index].path);
+      const href = (linkDe.nativeElement as HTMLAnchorElement).getAttribute('href');
+      expect(href).toBe(expected[index].path);
       expect(linkDe.nativeElement.textContent.trim()).toBe(expected[index].text);
     });
   });

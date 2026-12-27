@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ProductService } from './product.service';
 import { ProductDetail } from '../models/productDetail';
 import { ProductCard } from '../models/productCard';
@@ -41,8 +42,10 @@ describe('ProductService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ProductService]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ProductService]
     });
 
     service = TestBed.inject(ProductService);
@@ -95,7 +98,7 @@ describe('ProductService', () => {
 
     const req = httpMock.expectOne(req => req.method === 'GET' && req.url === `${environment.apiUrl}products`);
     expect(req.request.params.get('category')).toBe('yerba-mate');
-    expect(req.request.params.has('subcategory')).toBeFalse();
+    expect(req.request.params.has('subcategory')).toBe(false);
 
     req.flush([]);
   });

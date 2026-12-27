@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { BehaviorSubject, of, throwError } from 'rxjs';
+import type { Mock } from 'vitest';
 
 @Component({
   selector: 'app-slider',
@@ -22,29 +23,27 @@ describe('RegistrationEmailVerificationComponent', () => {
   let component: RegistrationEmailVerificationComponent;
   let fixture: ComponentFixture<RegistrationEmailVerificationComponent>;
   let queryParams$: BehaviorSubject<{ email?: string | null; token?: string | null }>;
-  let authServiceMock: { confirmEmail: jasmine.Spy };
-  let alertifyMock: { success: jasmine.Spy; error: jasmine.Spy };
-  let routerMock: { navigate: jasmine.Spy };
+  let authServiceMock: { confirmEmail: Mock };
+  let alertifyMock: { success: Mock; error: Mock };
+  let routerMock: { navigate: Mock };
 
   beforeEach(async () => {
     queryParams$ = new BehaviorSubject({ email: 'test@example.com', token: 'abc123' });
     authServiceMock = {
-      confirmEmail: jasmine.createSpy('confirmEmail').and.returnValue(of({}))
+      confirmEmail: vi.fn().mockReturnValue(of({}))
     };
     alertifyMock = {
-      success: jasmine.createSpy('success'),
-      error: jasmine.createSpy('error')
+      success: vi.fn(),
+      error: vi.fn()
     };
     routerMock = {
-      navigate: jasmine.createSpy('navigate')
+      navigate: vi.fn()
     };
 
     await TestBed.configureTestingModule({
-      declarations: [
-        RegistrationEmailVerificationComponent,
+      imports: [RegistrationEmailVerificationComponent,
         SliderStubComponent,
-        ProductTabsStubComponent
-      ],
+        ProductTabsStubComponent],
       providers: [
         { provide: AuthService, useValue: authServiceMock },
         { provide: AlertifyService, useValue: alertifyMock },
@@ -89,7 +88,7 @@ describe('RegistrationEmailVerificationComponent', () => {
   });
 
   it('should show error and navigate when confirmEmail fails', () => {
-    authServiceMock.confirmEmail.and.returnValue(throwError(() => 'Błąd potwierdzenia'));
+    authServiceMock.confirmEmail.mockReturnValue(throwError(() => 'Błąd potwierdzenia'));
     queryParams$.next({ email: 'test@example.com', token: 'abc123' });
     fixture.detectChanges();
 

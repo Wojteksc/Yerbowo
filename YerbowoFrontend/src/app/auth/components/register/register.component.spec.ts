@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -6,22 +6,22 @@ import { of, throwError } from 'rxjs';
 import { RegisterComponent } from './register.component';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
+import type { Mocked } from 'vitest';
 
 describe('RegisterComponent', () => {
   let component: RegisterComponent;
   let fixture: ComponentFixture<RegisterComponent>;
-  let authServiceSpy: jasmine.SpyObj<AuthService>;
-  let alertifySpy: jasmine.SpyObj<AlertifyService>;
-  let routerSpy: jasmine.SpyObj<Router>;
+  let authServiceSpy: Mocked<Pick<AuthService, 'register'>>;
+  let alertifySpy: Mocked<Pick<AlertifyService, 'success' | 'error'>>;
+  let routerSpy: Mocked<Pick<Router, 'navigate'>>;
 
   beforeEach(async () => {
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['register']);
-    alertifySpy = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    authServiceSpy = { register: vi.fn() };
+    alertifySpy = { success: vi.fn(), error: vi.fn() };
+    routerSpy = { navigate: vi.fn() };
 
     await TestBed.configureTestingModule({
-      declarations: [RegisterComponent],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, RegisterComponent],
       providers: [
         { provide: AuthService, useValue: authServiceSpy },
         { provide: AlertifyService, useValue: alertifySpy },
@@ -57,12 +57,12 @@ describe('RegisterComponent', () => {
       confirmPassword: '',
     });
 
-    expect(form.get('firstName').valid).toBeFalse();
-    expect(form.get('lastName').valid).toBeFalse();
-    expect(form.get('email').valid).toBeFalse();
-    expect(form.get('confirmEmail').valid).toBeFalse();
-    expect(form.get('password').valid).toBeFalse();
-    expect(form.get('confirmPassword').valid).toBeFalse();
+    expect(form.get('firstName').valid).toBe(false);
+    expect(form.get('lastName').valid).toBe(false);
+    expect(form.get('email').valid).toBe(false);
+    expect(form.get('confirmEmail').valid).toBe(false);
+    expect(form.get('password').valid).toBe(false);
+    expect(form.get('confirmPassword').valid).toBe(false);
   });
 
   it('should validate that email and confirmEmail match', () => {
@@ -71,7 +71,7 @@ describe('RegisterComponent', () => {
       confirmEmail: 'mismatch@example.com'
     });
     const errors = component.registerForm.errors || {};
-    expect(errors['mismatchEmail']).toBeTrue();
+    expect(errors['mismatchEmail']).toBe(true);
 
     component.registerForm.patchValue({
       confirmEmail: 'test@example.com'
@@ -85,7 +85,7 @@ describe('RegisterComponent', () => {
       confirmPassword: '654321'
     });
     const errors = component.registerForm.errors || {};
-    expect(errors['mismatchPassword']).toBeTrue();
+    expect(errors['mismatchPassword']).toBe(true);
 
     component.registerForm.patchValue({
       confirmPassword: '123456'
@@ -93,7 +93,7 @@ describe('RegisterComponent', () => {
     expect(component.registerForm.errors).toBeNull();
   });
 
-  it('should call authService.register and navigate on success', fakeAsync(() => {
+  it('should call authService.register and navigate on success', () => {
     const formValue = {
       firstName: 'Jan',
       lastName: 'Kowalski',
@@ -105,18 +105,17 @@ describe('RegisterComponent', () => {
     };
     component.registerForm.setValue(formValue);
 
-    authServiceSpy.register.and.returnValue(of({}));
+    authServiceSpy.register.mockReturnValue(of({}));
     component.register();
 
-    expect(component.submitted).toBeTrue();
-    expect(authServiceSpy.register).toHaveBeenCalledWith(jasmine.objectContaining(formValue));
-    tick();
+    expect(component.submitted).toBe(true);
+    expect(authServiceSpy.register).toHaveBeenCalledWith(expect.objectContaining(formValue));
 
     expect(alertifySpy.success).toHaveBeenCalled();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['']);
-  }));
+  });
 
-  it('should show error alert on registration failure', fakeAsync(() => {
+  it('should show error alert on registration failure', () => {
     const formValue = {
       firstName: 'Jan',
       lastName: 'Kowalski',
@@ -129,14 +128,12 @@ describe('RegisterComponent', () => {
     component.registerForm.setValue(formValue);
 
     const errorMsg = 'Error during registration';
-    authServiceSpy.register.and.returnValue(throwError(() => errorMsg));
+    authServiceSpy.register.mockReturnValue(throwError(() => errorMsg));
     component.register();
-
-    tick();
 
     expect(alertifySpy.error).toHaveBeenCalledWith(errorMsg);
     expect(routerSpy.navigate).not.toHaveBeenCalled();
-  }));
+  });
 
   it('should not submit if form is invalid', () => {
     component.registerForm.patchValue({

@@ -1,23 +1,34 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
-import { HttpClient } from '@angular/common/http';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
+
+function createFakeJwt(payload: Record<string, unknown>): string {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = btoa(JSON.stringify(payload));
+  return `${header}.${body}.signature`;
+}
 
 describe('AuthService', () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
   const baseUrl = `${environment.apiUrl}auth/`;
 
-  const fakeJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' +
-                  'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.' +
-                  'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+  const fakeJwt = createFakeJwt({
+    sub: '1234567890',
+    name: 'John Doe',
+    iat: 1516239022
+  });
 
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [AuthService]
+      providers: [
+        AuthService,
+        provideHttpClient(),
+        provideHttpClientTesting()
+      ]
     });
     service = TestBed.inject(AuthService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -38,7 +49,7 @@ describe('AuthService', () => {
         photoUrl: 'http://photo.url'
       };
 
-      spyOn<any>(service, 'handleAuthResponse').and.callThrough();
+      vi.spyOn(service as any, 'handleAuthResponse');
 
       service.login({ email: 'test@test.com', password: '123456' }).subscribe(() => {
         expect(localStorage.getItem('token')).toBe(mockResponse.token.token);
@@ -50,6 +61,18 @@ describe('AuthService', () => {
       const req = httpMock.expectOne(baseUrl + 'login');
       expect(req.request.method).toBe('POST');
       req.flush(mockResponse);
+    });
+
+    it('should keep auth state empty when login response has no token or photo', () => {
+      service.login({ email: 'test@test.com', password: '123456' }).subscribe();
+
+      const req = httpMock.expectOne(baseUrl + 'login');
+      req.flush({});
+
+      expect(localStorage.getItem('token')).toBeNull();
+      expect(localStorage.getItem('photoUrl')).toBeNull();
+      expect(service.decodedToken).toBeNull();
+      expect(service.photoUrl).toBeNull();
     });
   });
 
@@ -86,19 +109,35 @@ describe('AuthService', () => {
 
   describe('isLoggedIn', () => {
     it('should return false if no token', () => {
-      expect(service.isLoggedIn()).toBeFalse();
+      expect(service.isLoggedIn()).toBe(false);
     });
 
     it('should return false if token is expired', () => {
-      spyOn<any>(service['jwtHelper'], 'isTokenExpired').and.returnValue(true);
-      localStorage.setItem('token', 'expired-token');
-      expect(service.isLoggedIn()).toBeFalse();
+      const expiredToken = createFakeJwt({
+        sub: '123',
+        exp: Math.floor(Date.now() / 1000) - 60
+      });
+      localStorage.setItem('token', expiredToken);
+      expect(service.isLoggedIn()).toBe(false);
+    });
+
+    it('should return false if token is malformed', () => {
+      localStorage.setItem('token', 'malformed-token');
+      expect(service.isLoggedIn()).toBe(false);
     });
 
     it('should return true if token is valid', () => {
-      spyOn<any>(service['jwtHelper'], 'isTokenExpired').and.returnValue(false);
-      localStorage.setItem('token', 'valid-token');
-      expect(service.isLoggedIn()).toBeTrue();
+      const validToken = createFakeJwt({
+        sub: '123',
+        exp: Math.floor(Date.now() / 1000) + 3600
+      });
+      localStorage.setItem('token', validToken);
+      expect(service.isLoggedIn()).toBe(true);
+    });
+
+    it('should return true if token has no expiration date', () => {
+      localStorage.setItem('token', fakeJwt);
+      expect(service.isLoggedIn()).toBe(true);
     });
   });
 
@@ -132,14 +171,13 @@ describe('AuthService', () => {
 
   describe('restoreSession', () => {
     it('should restore session from localStorage', () => {
-      localStorage.setItem('token', fakeJwt);
+      const token = createFakeJwt({ name: 'User' });
+      localStorage.setItem('token', token);
       localStorage.setItem('photoUrl', 'http://image.com');
-
-      spyOn<any>(service['jwtHelper'], 'decodeToken').and.returnValue({ name: 'User' });
 
       service.restoreSession();
 
-      expect(service.decodedToken).toEqual({ name: 'User' });
+      expect(service.decodedToken).toEqual(expect.objectContaining({ name: 'User' }));
       expect(service.photoUrl).toEqual('http://image.com');
     });
 
@@ -149,7 +187,7 @@ describe('AuthService', () => {
 
       const freshService = new AuthService(TestBed.inject(HttpClient));
 
-      expect(freshService.decodedToken).toEqual(jasmine.objectContaining({ sub: '1234567890' }));
+      expect(freshService.decodedToken).toEqual(expect.objectContaining({ sub: '1234567890' }));
       expect(freshService.photoUrl).toEqual('http://image.com');
     });
 

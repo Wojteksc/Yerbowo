@@ -1,13 +1,12 @@
-import { Injectable } from '@angular/core';
+import { CanDeactivateFn } from '@angular/router';
 
 import { AddressEditComponent } from '../components/address-edit/address-edit.component';
 
-@Injectable()
-export class PreventUnsavedChangesAddressEditGuard {
-  canDeactivate(component: AddressEditComponent) {
-    if (component.addressEditForm.dirty) {
-      return confirm('Opuścić strone? Wprowadzone zmiany mogą nie zostać zapisane.');
-    }
-    return true;
+export const preventUnsavedChangesAddressEditGuard: CanDeactivateFn<AddressEditComponent> = (
+  component
+) => {
+  if (component.addressEditForm.dirty) {
+    return confirm('Opuścić stronę? Wprowadzone zmiany mogą nie zostać zapisane.');
   }
-}
+  return true;
+};

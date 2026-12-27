@@ -1,13 +1,19 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from 'src/app/auth/services/auth.service';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SocialAuthService } from '@abacritt/angularx-social-login';
+import { TitleCasePipe } from '@angular/common';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-nav',
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    RouterLink,
+    TitleCasePipe
+  ],
 })
 export class NavComponent implements OnInit {
 

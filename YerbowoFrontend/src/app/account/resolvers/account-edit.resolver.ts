@@ -1,34 +1,29 @@
-import { Injectable } from '@angular/core';
-import { User } from '../../shared/models/user';
-import { ActivatedRouteSnapshot, Router } from '@angular/router';
+import { inject } from '@angular/core';
+import { ResolveFn, Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { User } from '../../shared/models/user';
 import { UserService } from '../services/user.service';
 import { AuthService } from '../../auth/services/auth.service';
-import { catchError } from 'rxjs/operators';
 import { AlertifyService } from '../../core/services/alertify.service';
 
-@Injectable()
-export class AccountEditResolver  {
-  constructor(
-    private userService: UserService,
-    private authService: AuthService,
-    private router: Router,
-    private alertify: AlertifyService
-  ) {}
+export const accountEditResolver: ResolveFn<User> = (): Observable<User> => {
+  const userService = inject(UserService);
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const alertify = inject(AlertifyService);
 
-  resolve(route: ActivatedRouteSnapshot): Observable<User> {
-    const decodedToken = this.authService.decodedToken;
-    if (!decodedToken || !decodedToken.sub) {
-      this.router.navigate(['/login']); 
-      return of(null);
-    }
-
-    return this.userService.getUser(decodedToken.sub).pipe(
-      catchError(error => {
-        this.alertify.error('Błąd podczas pobrania danych');
-        this.router.navigate(['/moje-konto']);
-        return of(null);
-      })
-    );
+  const decodedToken = authService.decodedToken;
+  if (!decodedToken || !decodedToken.sub) {
+    router.navigate(['/auth/logowanie']);
+    return of(null);
   }
-}
+
+  return userService.getUser(decodedToken.sub).pipe(
+    catchError(() => {
+      alertify.error('Błąd podczas pobrania danych');
+      router.navigate(['/moje-konto']);
+      return of(null);
+    })
+  );
+};

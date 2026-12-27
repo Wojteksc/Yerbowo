@@ -1,20 +1,13 @@
 import { enableProdMode } from '@angular/core';
-import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
+import { bootstrapApplication } from '@angular/platform-browser';
 
-import { AppModule } from './app/app.module';
 import { environment } from './environments/environment';
-
-import { create } from 'rxjs-spy';
+import { AppComponent } from './app/app.component';
+import { appConfig } from './app/app.config';
 
 if (environment.production) {
   enableProdMode();
 }
 
-//rxjs-spy
-const spy = create();
-(window as any).spy = spy;
-spy.log();
-
-platformBrowserDynamic().bootstrapModule(AppModule)
-  .catch(err => console.log(err));
-
+bootstrapApplication(AppComponent, appConfig)
+  .catch(err => console.error(err));

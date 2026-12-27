@@ -1,39 +1,35 @@
-import { HttpErrorResponse, HttpHandler, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHandlerFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ErrorInterceptor } from './error.interceptor';
+import { errorInterceptor } from './error.interceptor';
 
-describe('ErrorInterceptor', () => {
-  let interceptor: ErrorInterceptor;
-  let next: jasmine.SpyObj<HttpHandler>;
-
-  beforeEach(() => {
-    interceptor = new ErrorInterceptor();
-    next = jasmine.createSpyObj('HttpHandler', ['handle']);
-  });
-
+describe('errorInterceptor', () => {
   it('should clone the request with credentials and forward it', () => {
-    next.handle.and.returnValue(of(new HttpResponse({ status: 200 })));
     const request = new HttpRequest('GET', '/api/test');
+    let forwardedRequest: HttpRequest<unknown> | undefined;
     let status: number | undefined;
 
-    interceptor.intercept(request, next).subscribe(event => {
+    const next: HttpHandlerFn = (req) => {
+      forwardedRequest = req;
+      return of(new HttpResponse({ status: 200 }));
+    };
+
+    errorInterceptor(request, next).subscribe(event => {
       status = (event as HttpResponse<unknown>).status;
     });
 
-    const forwardedRequest = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
     expect(forwardedRequest).not.toBe(request);
-    expect(forwardedRequest.withCredentials).toBeTrue();
+    expect(forwardedRequest?.withCredentials).toBe(true);
     expect(status).toBe(200);
   });
 
   it('should propagate the API error reason', () => {
-    next.handle.and.returnValue(throwError(() => new HttpErrorResponse({
+    let receivedError: unknown;
+    const next: HttpHandlerFn = () => throwError(() => new HttpErrorResponse({
       error: { reason: 'Nieprawidłowe dane' },
       status: 400
-    })));
-    let receivedError: unknown;
+    }));
 
-    interceptor.intercept(new HttpRequest('GET', '/api/test'), next).subscribe({
+    errorInterceptor(new HttpRequest('GET', '/api/test'), next).subscribe({
       error: error => receivedError = error
     });
 
@@ -41,13 +37,13 @@ describe('ErrorInterceptor', () => {
   });
 
   it('should return a fallback message when the error has no reason', () => {
-    next.handle.and.returnValue(throwError(() => new HttpErrorResponse({
+    let receivedError: unknown;
+    const next: HttpHandlerFn = () => throwError(() => new HttpErrorResponse({
       error: {},
       status: 500
-    })));
-    let receivedError: unknown;
+    }));
 
-    interceptor.intercept(new HttpRequest('GET', '/api/test'), next).subscribe({
+    errorInterceptor(new HttpRequest('GET', '/api/test'), next).subscribe({
       error: error => receivedError = error
     });
 
@@ -55,13 +51,13 @@ describe('ErrorInterceptor', () => {
   });
 
   it('should return a fallback message when the error body is empty', () => {
-    next.handle.and.returnValue(throwError(() => new HttpErrorResponse({
+    let receivedError: unknown;
+    const next: HttpHandlerFn = () => throwError(() => new HttpErrorResponse({
       error: null,
       status: 500
-    })));
-    let receivedError: unknown;
+    }));
 
-    interceptor.intercept(new HttpRequest('GET', '/api/test'), next).subscribe({
+    errorInterceptor(new HttpRequest('GET', '/api/test'), next).subscribe({
       error: error => receivedError = error
     });
 

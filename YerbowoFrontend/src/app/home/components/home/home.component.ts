@@ -1,21 +1,23 @@
-import { Component, OnInit, OnDestroy, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
-import { JwtHelperService } from '@auth0/angular-jwt';
 import { filter, switchMap, takeUntil, Subject } from 'rxjs';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { CartService } from 'src/app/cart/services/cart.service';
 import { DataService } from 'src/app/core/services/data.service';
+import { SliderComponent } from '../../../shared/components/slider/slider.component';
+import { ProductTabsComponent } from '../../../shared/components/product-tabs/product-tabs.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [SliderComponent, ProductTabsComponent],
 })
 export class HomeComponent implements OnInit, OnDestroy {
   totalCartProducts: any;
   private destroy$ = new Subject<void>();
-  private readonly jwtHelper = new JwtHelperService();
 
   constructor(
     private authService: AuthService,

@@ -1,8 +1,6 @@
 /* Global styles: third-party first, then design tokens and app styles. */
 @import './app/shared/styles/bootstrap.min.css';
-@import '../node_modules/font-awesome/css/font-awesome.min.css';
-@import '../node_modules/alertifyjs/build/css/alertify.min.css';
-@import '../node_modules/alertifyjs/build/css/themes/bootstrap.min.css';
+@import '../node_modules/@fortawesome/fontawesome-free/css/all.min.css';
 
 @import './app/shared/styles/theme.css';
 @import './app/shared/styles/default.css';

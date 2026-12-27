@@ -2,14 +2,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AddressCardComponent } from './address-card.component';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { AddressCard } from 'src/app/account/models/addressCard';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { By } from '@angular/platform-browser';
 
 describe('AddressCardComponent', () => {
   let component: AddressCardComponent;
   let fixture: ComponentFixture<AddressCardComponent>;
-  let alertifySpy: jasmine.SpyObj<AlertifyService>;
-  
+
   const mockAddress: AddressCard = {
     id: 1,
     userId: 100,
@@ -28,15 +27,15 @@ describe('AddressCardComponent', () => {
   };
 
   beforeEach(async () => {
-    const alertifyMock = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
+    const alertifyMock = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
-      declarations: [AddressCardComponent],
-      imports: [RouterTestingModule],
-      providers: [{ provide: AlertifyService, useValue: alertifyMock }]
+      imports: [RouterModule, AddressCardComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AlertifyService, useValue: alertifyMock }
+      ]
     }).compileComponents();
-
-    alertifySpy = TestBed.inject(AlertifyService) as jasmine.SpyObj<AlertifyService>;
   });
 
   beforeEach(() => {
@@ -60,7 +59,7 @@ describe('AddressCardComponent', () => {
   });
 
   it('should emit onDeleteAddress event when delete() is called', () => {
-    spyOn(component.onDeleteAddress, 'emit');
+    vi.spyOn(component.onDeleteAddress, 'emit').mockImplementation(() => {});
     component.delete();
     expect(component.onDeleteAddress.emit).toHaveBeenCalled();
   });
@@ -79,7 +78,7 @@ describe('AddressCardComponent', () => {
   });
 
   it('should call delete() method on clicking "Usuń"', () => {
-    spyOn(component, 'delete');
+    vi.spyOn(component, 'delete').mockImplementation(() => {});
 
     const removeButton = fixture.debugElement.query(By.css('.address-card-footer-text-remove'));
     removeButton.triggerEventHandler('click', null);

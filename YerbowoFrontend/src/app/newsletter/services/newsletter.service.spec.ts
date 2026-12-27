@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NewsletterService } from './newsletter.service';
 import { environment } from 'src/environments/environment';
 
@@ -10,8 +11,10 @@ describe('NewsletterService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [NewsletterService],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        NewsletterService],
     });
     service = TestBed.inject(NewsletterService);
     httpMock = TestBed.inject(HttpTestingController);

@@ -1,11 +1,19 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from 'src/app/auth/services/auth.service';
+import { TitleCasePipe } from '@angular/common';
+import { RouterLinkActive, RouterLink } from '@angular/router';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-account-tabs',
   templateUrl: './account-tabs.component.html',
   styleUrls: ['./account-tabs.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    RouterLinkActive,
+    RouterLink,
+    TitleCasePipe
+  ],
 })
 export class AccountTabsComponent implements OnInit {
 

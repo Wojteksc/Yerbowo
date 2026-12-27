@@ -106,5 +106,6 @@ public class HomeControllerTest(IntegrationTestFixture fixture) : ApiTestBase(fi
         response.Headers.GetValues("X-Frame-Options").Should().ContainSingle().Which.Should().Be("SAMEORIGIN");
         response.Headers.GetValues("X-XSS-Protection").Should().ContainSingle().Which.Should().Be("1; mode=block");
         response.Headers.GetValues("Referrer-Policy").Should().ContainSingle().Which.Should().Be("strict-origin-when-cross-origin");
+        response.Headers.GetValues("Cross-Origin-Opener-Policy").Should().ContainSingle().Which.Should().Be("same-origin-allow-popups");
     }
 }

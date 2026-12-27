@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AddressService } from './address.service';
 import { AddressCard } from '../models/addressCard';
 import { AddressCreate } from '../models/addressCreate';
@@ -17,8 +18,10 @@ describe('AddressService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [AddressService]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        AddressService]
     });
     service = TestBed.inject(AddressService);
     httpMock = TestBed.inject(HttpTestingController);

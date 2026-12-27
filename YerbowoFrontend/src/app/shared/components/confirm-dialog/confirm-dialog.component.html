@@ -1,0 +1,25 @@
+@if (dialog.state(); as state) {
+  <div class="confirm-backdrop" role="presentation" (click)="dialog.cancel()">
+    <div
+      #dialogElement
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="'confirm-dialog-title'"
+      [attr.aria-describedby]="'confirm-dialog-message'"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="confirm-dialog-title" class="confirm-title">{{ state.title }}</h2>
+      <p id="confirm-dialog-message" class="confirm-message">{{ state.message }}</p>
+      <div class="confirm-actions">
+        <button #cancelButton type="button" class="btn-confirm-cancel" (click)="dialog.cancel()">
+          {{ state.cancelLabel }}
+        </button>
+        <button type="button" class="btn-submit btn-confirm-ok" (click)="dialog.confirm()">
+          {{ state.okLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

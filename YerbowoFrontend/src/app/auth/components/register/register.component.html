@@ -11,112 +11,138 @@
         formControlName="firstName"
         autocomplete="given-name"
         [ngClass]="{ 'is-invalid': f.firstName.errors && (f.firstName.touched || submitted) }"
-      />
-      <div class="text-danger" *ngIf="(f.firstName.touched || submitted) && f.firstName.errors?.required">
-        Pole 'Imię' jest wymagane.
-      </div>
+        />
+        @if ((f.firstName.touched || submitted) && f.firstName.errors?.required) {
+          <div class="text-danger">
+            Pole 'Imię' jest wymagane.
+          </div>
+        }
 
-      <label class="label" for="lastName">Nazwisko: *</label>
-      <input
-        id="lastName"
-        type="text"
-        class="input-text"
-        formControlName="lastName"
-        autocomplete="family-name"
-        [ngClass]="{ 'is-invalid': f.lastName.errors && (f.lastName.touched || submitted) }"
-      />
-      <div class="text-danger" *ngIf="(f.lastName.touched || submitted) && f.lastName.errors?.required">
-        Pole 'Nazwisko' jest wymagane.
-      </div>
+        <label class="label" for="lastName">Nazwisko: *</label>
+        <input
+          id="lastName"
+          type="text"
+          class="input-text"
+          formControlName="lastName"
+          autocomplete="family-name"
+          [ngClass]="{ 'is-invalid': f.lastName.errors && (f.lastName.touched || submitted) }"
+          />
+          @if ((f.lastName.touched || submitted) && f.lastName.errors?.required) {
+            <div class="text-danger">
+              Pole 'Nazwisko' jest wymagane.
+            </div>
+          }
 
-      <label class="label" for="companyName">Nazwa firmy:</label>
-      <input
-        id="companyName"
-        type="text"
-        class="input-text"
-        formControlName="companyName"
-        autocomplete="organization"
-      />
+          <label class="label" for="companyName">Nazwa firmy:</label>
+          <input
+            id="companyName"
+            type="text"
+            class="input-text"
+            formControlName="companyName"
+            autocomplete="organization"
+            />
 
-      <label class="label" for="email">E-mail: *</label>
-      <input
-        id="email"
-        type="email"
-        class="input-text"
-        formControlName="email"
-        autocomplete="email"
-        [ngClass]="{ 'is-invalid': f.email.errors && (f.email.touched || submitted) }"
-      />
-      <div class="text-danger" *ngIf="f.email.errors && (f.email.touched || submitted)">
-        <div *ngIf="f.email.errors.required">Pole 'E-mail' jest wymagane.</div>
-        <div *ngIf="f.email.errors.email">Niepoprawny format adresu e-mail</div>
-      </div>
+            <label class="label" for="email">E-mail: *</label>
+            <input
+              id="email"
+              type="email"
+              class="input-text"
+              formControlName="email"
+              autocomplete="email"
+              [ngClass]="{ 'is-invalid': f.email.errors && (f.email.touched || submitted) }"
+              />
+              @if (f.email.errors && (f.email.touched || submitted)) {
+                <div class="text-danger">
+                  @if (f.email.errors.required) {
+                    <div>Pole 'E-mail' jest wymagane.</div>
+                  }
+                  @if (f.email.errors.email) {
+                    <div>Niepoprawny format adresu e-mail</div>
+                  }
+                </div>
+              }
 
-      <label class="label" for="confirmEmail">Powtórz e-mail: *</label>
-      <input
-        id="confirmEmail"
-        type="email"
-        class="input-text"
-        formControlName="confirmEmail"
-        autocomplete="email"
+              <label class="label" for="confirmEmail">Powtórz e-mail: *</label>
+              <input
+                id="confirmEmail"
+                type="email"
+                class="input-text"
+                formControlName="confirmEmail"
+                autocomplete="email"
         [ngClass]="{
           'is-invalid':
             (f.confirmEmail.errors || registerForm.hasError('mismatchEmail')) &&
             (f.confirmEmail.touched || submitted)
         }"
-      />
-      <div class="text-danger" *ngIf="(f.confirmEmail.touched || submitted) && (f.confirmEmail.errors || registerForm.hasError('mismatchEmail'))">
-        <div *ngIf="f.confirmEmail.errors?.required">Pole 'Powtórz e-mail' jest wymagane.</div>
-        <div *ngIf="f.confirmEmail.errors?.email">Niepoprawny format adresu e-mail</div>
-        <div *ngIf="registerForm.hasError('mismatchEmail')">Adresy e-mail nie są takie same.</div>
-      </div>
+                />
+                @if ((f.confirmEmail.touched || submitted) && (f.confirmEmail.errors || registerForm.hasError('mismatchEmail'))) {
+                  <div class="text-danger">
+                    @if (f.confirmEmail.errors?.required) {
+                      <div>Pole 'Powtórz e-mail' jest wymagane.</div>
+                    }
+                    @if (f.confirmEmail.errors?.email) {
+                      <div>Niepoprawny format adresu e-mail</div>
+                    }
+                    @if (registerForm.hasError('mismatchEmail')) {
+                      <div>Adresy e-mail nie są takie same.</div>
+                    }
+                  </div>
+                }
 
-      <label class="label" for="password">Hasło: *</label>
-      <input
-        id="password"
-        type="password"
-        class="input-text"
-        formControlName="password"
-        autocomplete="new-password"
-        [ngClass]="{ 'is-invalid': f.password.errors && (f.password.touched || submitted) }"
-      />
-      <div class="text-danger" *ngIf="(f.password.touched || submitted) && f.password.errors?.required">
-        Pole 'Hasło' jest wymagane.
-      </div>
+                <label class="label" for="password">Hasło: *</label>
+                <input
+                  id="password"
+                  type="password"
+                  class="input-text"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  [ngClass]="{ 'is-invalid': f.password.errors && (f.password.touched || submitted) }"
+                  />
+                  @if ((f.password.touched || submitted) && f.password.errors?.required) {
+                    <div class="text-danger">
+                      Pole 'Hasło' jest wymagane.
+                    </div>
+                  }
 
-      <label class="label" for="confirmPassword">Powtórz hasło: *</label>
-      <input
-        id="confirmPassword"
-        type="password"
-        class="input-text"
-        formControlName="confirmPassword"
-        autocomplete="new-password"
+                  <label class="label" for="confirmPassword">Powtórz hasło: *</label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    class="input-text"
+                    formControlName="confirmPassword"
+                    autocomplete="new-password"
         [ngClass]="{
           'is-invalid':
             (f.confirmPassword.errors || registerForm.hasError('mismatchPassword')) &&
             (f.confirmPassword.touched || submitted)
         }"
-      />
-      <div class="text-danger" *ngIf="(f.confirmPassword.touched || submitted) && (f.confirmPassword.errors || registerForm.hasError('mismatchPassword'))">
-        <div *ngIf="f.confirmPassword.errors?.required">Pole 'Powtórz hasło' jest wymagane.</div>
-        <div *ngIf="registerForm.hasError('mismatchPassword')">Hasła nie są takie same.</div>
-      </div>
+                    />
+                    @if ((f.confirmPassword.touched || submitted) && (f.confirmPassword.errors || registerForm.hasError('mismatchPassword'))) {
+                      <div class="text-danger">
+                        @if (f.confirmPassword.errors?.required) {
+                          <div>Pole 'Powtórz hasło' jest wymagane.</div>
+                        }
+                        @if (registerForm.hasError('mismatchPassword')) {
+                          <div>Hasła nie są takie same.</div>
+                        }
+                      </div>
+                    }
 
-      <div class="right-side">
-        <p class="text-danger">Pola oznaczone (*) są wymagane.</p>
-      </div>
+                    <div class="right-side">
+                      <p class="text-danger">Pola oznaczone (*) są wymagane.</p>
+                    </div>
 
-      <div class="full-row">
-        <hr />
-      </div>
+                    <div class="full-row">
+                      <hr />
+                    </div>
 
-      <div class="full-row form-actions">
-        <button type="submit" class="btn-submit">Zapisz</button>
-      </div>
-    </form>
+                    <div class="full-row form-actions">
+                      <button type="submit" class="btn-submit">Zapisz</button>
+                    </div>
+                  </form>
 
-    <p class="auth-switch">
-      Masz już konto? <a href="/auth/logowanie">Zaloguj się</a>
-    </p>
-  </div>
-</div>
+                  <p class="auth-switch">
+                    Masz już konto? <a href="/auth/logowanie">Zaloguj się</a>
+                  </p>
+                </div>
+              </div>

@@ -2,7 +2,7 @@
   <app-account-tabs></app-account-tabs>
 
   <a class="back-button" [routerLink]="['/moje-konto/adresy']">
-    <i class="fa fa-arrow-circle-left fa-fw" aria-hidden="true"></i>
+    <i class="fa-solid fa-circle-arrow-left fa-fw" aria-hidden="true"></i>
     Powrót do adresów
   </a>
 
@@ -20,144 +20,162 @@
           class="input-text-small"
           formControlName="alias"
           [ngClass]="{ 'is-invalid': f.alias.errors && (f.alias.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.alias.touched || submitted) && f.alias.errors?.required">
-          Pole 'Alias' jest wymagane.
-        </div>
+          />
+          @if ((f.alias.touched || submitted) && f.alias.errors?.required) {
+            <div class="text-danger">
+              Pole 'Alias' jest wymagane.
+            </div>
+          }
 
-        <label class="label-small" for="firstName">Imię: *</label>
-        <input
-          id="firstName"
-          type="text"
-          class="input-text-small"
-          formControlName="firstName"
-          autocomplete="given-name"
-          [ngClass]="{ 'is-invalid': f.firstName.errors && (f.firstName.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.firstName.touched || submitted) && f.firstName.errors?.required">
-          Pole 'Imię' jest wymagane.
-        </div>
+          <label class="label-small" for="firstName">Imię: *</label>
+          <input
+            id="firstName"
+            type="text"
+            class="input-text-small"
+            formControlName="firstName"
+            autocomplete="given-name"
+            [ngClass]="{ 'is-invalid': f.firstName.errors && (f.firstName.touched || submitted) }"
+            />
+            @if ((f.firstName.touched || submitted) && f.firstName.errors?.required) {
+              <div class="text-danger">
+                Pole 'Imię' jest wymagane.
+              </div>
+            }
 
-        <label class="label-small" for="lastName">Nazwisko: *</label>
-        <input
-          id="lastName"
-          type="text"
-          class="input-text-small"
-          formControlName="lastName"
-          autocomplete="family-name"
-          [ngClass]="{ 'is-invalid': f.lastName.errors && (f.lastName.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.lastName.touched || submitted) && f.lastName.errors?.required">
-          Pole 'Nazwisko' jest wymagane.
-        </div>
+            <label class="label-small" for="lastName">Nazwisko: *</label>
+            <input
+              id="lastName"
+              type="text"
+              class="input-text-small"
+              formControlName="lastName"
+              autocomplete="family-name"
+              [ngClass]="{ 'is-invalid': f.lastName.errors && (f.lastName.touched || submitted) }"
+              />
+              @if ((f.lastName.touched || submitted) && f.lastName.errors?.required) {
+                <div class="text-danger">
+                  Pole 'Nazwisko' jest wymagane.
+                </div>
+              }
 
-        <label class="label-small" for="street">Ulica: *</label>
-        <input
-          id="street"
-          type="text"
-          class="input-text-small"
-          formControlName="street"
-          autocomplete="street-address"
-          [ngClass]="{ 'is-invalid': f.street.errors && (f.street.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.street.touched || submitted) && f.street.errors?.required">
-          Pole 'Ulica' jest wymagane.
-        </div>
+              <label class="label-small" for="street">Ulica: *</label>
+              <input
+                id="street"
+                type="text"
+                class="input-text-small"
+                formControlName="street"
+                autocomplete="street-address"
+                [ngClass]="{ 'is-invalid': f.street.errors && (f.street.touched || submitted) }"
+                />
+                @if ((f.street.touched || submitted) && f.street.errors?.required) {
+                  <div class="text-danger">
+                    Pole 'Ulica' jest wymagane.
+                  </div>
+                }
 
-        <label class="label-small" for="buildingNumber">Numer budynku: *</label>
-        <input
-          id="buildingNumber"
-          type="text"
-          class="input-text-small"
-          formControlName="buildingNumber"
-          autocomplete="address-line2"
-          [ngClass]="{ 'is-invalid': f.buildingNumber.errors && (f.buildingNumber.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.buildingNumber.touched || submitted) && f.buildingNumber.errors?.required">
-          Pole 'Numer budynku' jest wymagane.
-        </div>
+                <label class="label-small" for="buildingNumber">Numer budynku: *</label>
+                <input
+                  id="buildingNumber"
+                  type="text"
+                  class="input-text-small"
+                  formControlName="buildingNumber"
+                  autocomplete="address-line2"
+                  [ngClass]="{ 'is-invalid': f.buildingNumber.errors && (f.buildingNumber.touched || submitted) }"
+                  />
+                  @if ((f.buildingNumber.touched || submitted) && f.buildingNumber.errors?.required) {
+                    <div class="text-danger">
+                      Pole 'Numer budynku' jest wymagane.
+                    </div>
+                  }
 
-        <label class="label-small" for="apartmentNumber">Numer lokalu:</label>
-        <input
-          id="apartmentNumber"
-          type="text"
-          class="input-text-small"
-          formControlName="apartmentNumber"
-          autocomplete="address-line3"
-        />
+                  <label class="label-small" for="apartmentNumber">Numer lokalu:</label>
+                  <input
+                    id="apartmentNumber"
+                    type="text"
+                    class="input-text-small"
+                    formControlName="apartmentNumber"
+                    autocomplete="address-line3"
+                    />
 
-        <label class="label-small" for="place">Miejscowość: *</label>
-        <input
-          id="place"
-          type="text"
-          class="input-text-small"
-          formControlName="place"
-          autocomplete="address-level2"
-          [ngClass]="{ 'is-invalid': f.place.errors && (f.place.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.place.touched || submitted) && f.place.errors?.required">
-          Pole 'Miejscowość' jest wymagane.
-        </div>
+                    <label class="label-small" for="place">Miejscowość: *</label>
+                    <input
+                      id="place"
+                      type="text"
+                      class="input-text-small"
+                      formControlName="place"
+                      autocomplete="address-level2"
+                      [ngClass]="{ 'is-invalid': f.place.errors && (f.place.touched || submitted) }"
+                      />
+                      @if ((f.place.touched || submitted) && f.place.errors?.required) {
+                        <div class="text-danger">
+                          Pole 'Miejscowość' jest wymagane.
+                        </div>
+                      }
 
-        <label class="label-small" for="postCode">Kod pocztowy: *</label>
-        <input
-          id="postCode"
-          type="text"
-          class="input-text-small"
-          formControlName="postCode"
-          autocomplete="postal-code"
-          [ngClass]="{ 'is-invalid': f.postCode.errors && (f.postCode.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.postCode.touched || submitted) && f.postCode.errors?.required">
-          Pole 'Kod pocztowy' jest wymagane.
-        </div>
+                      <label class="label-small" for="postCode">Kod pocztowy: *</label>
+                      <input
+                        id="postCode"
+                        type="text"
+                        class="input-text-small"
+                        formControlName="postCode"
+                        autocomplete="postal-code"
+                        [ngClass]="{ 'is-invalid': f.postCode.errors && (f.postCode.touched || submitted) }"
+                        />
+                        @if ((f.postCode.touched || submitted) && f.postCode.errors?.required) {
+                          <div class="text-danger">
+                            Pole 'Kod pocztowy' jest wymagane.
+                          </div>
+                        }
 
-        <label class="label-small" for="phone">Telefon: *</label>
-        <input
-          id="phone"
-          type="tel"
-          class="input-text-small"
-          formControlName="phone"
-          autocomplete="tel"
-          [ngClass]="{ 'is-invalid': f.phone.errors && (f.phone.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.phone.touched || submitted) && f.phone.errors?.required">
-          Pole 'Telefon' jest wymagane.
-        </div>
+                        <label class="label-small" for="phone">Telefon: *</label>
+                        <input
+                          id="phone"
+                          type="tel"
+                          class="input-text-small"
+                          formControlName="phone"
+                          autocomplete="tel"
+                          [ngClass]="{ 'is-invalid': f.phone.errors && (f.phone.touched || submitted) }"
+                          />
+                          @if ((f.phone.touched || submitted) && f.phone.errors?.required) {
+                            <div class="text-danger">
+                              Pole 'Telefon' jest wymagane.
+                            </div>
+                          }
 
-        <label class="label-small" for="email">E-mail: *</label>
-        <input
-          id="email"
-          type="email"
-          class="input-text-small"
-          formControlName="email"
-          autocomplete="email"
-          [ngClass]="{ 'is-invalid': f.email.errors && (f.email.touched || submitted) }"
-        />
-        <div class="text-danger" *ngIf="(f.email.touched || submitted) && f.email.errors?.required">
-          Pole 'E-mail' jest wymagane.
-        </div>
+                          <label class="label-small" for="email">E-mail: *</label>
+                          <input
+                            id="email"
+                            type="email"
+                            class="input-text-small"
+                            formControlName="email"
+                            autocomplete="email"
+                            [ngClass]="{ 'is-invalid': f.email.errors && (f.email.touched || submitted) }"
+                            />
+                            @if ((f.email.touched || submitted) && f.email.errors?.required) {
+                              <div class="text-danger">
+                                Pole 'E-mail' jest wymagane.
+                              </div>
+                            }
 
-        <label class="label-small" for="nip">NIP:</label>
-        <input id="nip" type="text" class="input-text-small" formControlName="nip" />
+                            <label class="label-small" for="nip">NIP:</label>
+                            <input id="nip" type="text" class="input-text-small" formControlName="nip" />
 
-        <label class="label-small" for="company">Firma:</label>
-        <input
-          id="company"
-          type="text"
-          class="input-text-small"
-          formControlName="company"
-          autocomplete="organization"
-        />
+                            <label class="label-small" for="company">Firma:</label>
+                            <input
+                              id="company"
+                              type="text"
+                              class="input-text-small"
+                              formControlName="company"
+                              autocomplete="organization"
+                              />
 
-        <div class="full-row">
-          <hr />
-        </div>
+                              <div class="full-row">
+                                <hr />
+                              </div>
 
-        <div class="full-row form-actions">
-          <button type="submit" class="btn-submit">Zapisz</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</section>
+                              <div class="full-row form-actions">
+                                <button type="submit" class="btn-submit">Zapisz</button>
+                              </div>
+                            </form>
+                          </div>
+                        </div>
+                      </section>

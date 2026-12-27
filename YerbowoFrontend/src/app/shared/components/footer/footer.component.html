@@ -17,62 +17,73 @@
               [attr.aria-describedby]="f.email.touched && f.email.errors ? 'footer-newsletter-error' : null"
               formControlName="email"
               class="input-text-small"
-            />
-            <div
-              id="footer-newsletter-error"
-              *ngIf="f.email.touched && f.email.errors"
-              class="footer-error"
-              role="alert"
+              />
+              @if (f.email.touched && f.email.errors) {
+                <div
+                  id="footer-newsletter-error"
+                  class="footer-error"
+                  role="alert"
+                  >
+                  @if (f.email.errors.required) {
+                    <div>Pole 'E-mail' jest wymagane.</div>
+                  }
+                  @if (f.email.errors.email) {
+                    <div>Nieprawidłowy format adresu e-mail.</div>
+                  }
+                </div>
+              }
+              <button [disabled]="!newsletterForm.valid" type="submit" class="btn-submit newsletter-submit">
+                Zapisz się
+              </button>
+            </form>
+          </div>
+        </section>
+
+        @for (section of linkSections; track section; let i = $index) {
+          <section
+            class="footer-section"
+            [attr.aria-labelledby]="'footer-heading-' + section.id"
             >
-              <div *ngIf="f.email.errors.required">Pole 'E-mail' jest wymagane.</div>
-              <div *ngIf="f.email.errors.email">Nieprawidłowy format adresu e-mail.</div>
+            @if (isMobile) {
+              <button
+                type="button"
+                class="title-subfooter footer-accordion-toggle"
+                [id]="'footer-heading-' + section.id"
+                (click)="toggleSection(section.id)"
+                [attr.aria-expanded]="isSectionOpen(section.id)"
+                [attr.aria-controls]="'footer-content-' + section.id"
+                >
+                <span>{{ section.title }}</span>
+                <i class="fa-solid fa-angle-down footer-arrow" aria-hidden="true"></i>
+              </button>
+            }
+            @if (!isMobile) {
+              <h3 class="title-subfooter" [id]="'footer-heading-' + section.id">
+                {{ section.title }}
+              </h3>
+            }
+            <div
+              class="footer-section-content"
+              [id]="'footer-content-' + section.id"
+              [class.is-open]="isSectionOpen(section.id)"
+              >
+              <ul class="links-footer">
+                @for (link of section.links; track link) {
+                  <li>
+                    <a [routerLink]="link.link">{{ link.label }}</a>
+                  </li>
+                }
+              </ul>
             </div>
-            <button [disabled]="!newsletterForm.valid" type="submit" class="btn-submit newsletter-submit">
-              Zapisz się
-            </button>
-          </form>
-        </div>
-      </section>
+          </section>
+        }
+      </div>
 
-      <section
-        class="footer-section"
-        *ngFor="let section of linkSections; let i = index"
-        [attr.aria-labelledby]="'footer-heading-' + section.id"
-      >
-        <button
-          *ngIf="isMobile"
-          type="button"
-          class="title-subfooter footer-accordion-toggle"
-          [id]="'footer-heading-' + section.id"
-          (click)="toggleSection(section.id)"
-          [attr.aria-expanded]="isSectionOpen(section.id)"
-          [attr.aria-controls]="'footer-content-' + section.id"
-        >
-          <span>{{ section.title }}</span>
-          <i class="fa fa-angle-down footer-arrow" aria-hidden="true"></i>
-        </button>
-        <h3 *ngIf="!isMobile" class="title-subfooter" [id]="'footer-heading-' + section.id">
-          {{ section.title }}
-        </h3>
-        <div
-          class="footer-section-content"
-          [id]="'footer-content-' + section.id"
-          [class.is-open]="isSectionOpen(section.id)"
-        >
-          <ul class="links-footer">
-            <li *ngFor="let link of section.links">
-              <a [routerLink]="link.link">{{ link.label }}</a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <div class="footer-bottom">
+        <p>
+          Copyright © 2027
+          <a href="http://www.woytech.net" target="_blank" rel="noopener noreferrer">WoyTech.net</a>
+        </p>
+      </div>
     </div>
-
-    <div class="footer-bottom">
-      <p>
-        Copyright © 2024
-        <a href="http://www.woytech.net" target="_blank" rel="noopener noreferrer">WoyTech.net</a>
-      </p>
-    </div>
-  </div>
-</footer>
+  </footer>

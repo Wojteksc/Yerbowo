@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AccountOptionListComponent } from './account-option-list.component';
 import { Component, Input } from '@angular/core';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 
 @Component({
   selector: 'app-account-option-card',
@@ -17,7 +18,8 @@ describe('AccountOptionListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ AccountOptionListComponent, MockAccountOptionCardComponent ]
+      imports: [AccountOptionListComponent, MockAccountOptionCardComponent],
+      providers: [provideRouter([])]
     }).compileComponents();
   });
 
@@ -36,7 +38,7 @@ describe('AccountOptionListComponent', () => {
   });
 
   it('should not expose the coupons option', () => {
-    expect(component.options.some(option => option.title === 'Kupony')).toBeFalse();
+    expect(component.options.some(option => option.title === 'Kupony')).toBe(false);
   });
 
   it('should render one card per option', () => {

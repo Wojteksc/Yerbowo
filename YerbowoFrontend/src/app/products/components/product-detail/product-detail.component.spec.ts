@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProductDetailComponent } from './product-detail.component';
-import { ActivatedRoute, Params } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { ActivatedRoute, Params, provideRouter, RouterModule } from '@angular/router';
 import { CartService } from 'src/app/cart/services/cart.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { DataService } from 'src/app/core/services/data.service';
 import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
+import type { Mock } from 'vitest';
 
 describe('ProductDetailComponent', () => {
   let component: ProductDetailComponent;
@@ -26,9 +26,9 @@ describe('ProductDetailComponent', () => {
     subcategory: 'Z ziołami'
   };
 
-  let cartServiceMock: { add: jasmine.Spy };
-  let alertifyServiceMock: { success: jasmine.Spy; error: jasmine.Spy };
-  let dataServiceMock: { cartTotal$: Observable<number>; changeTotalCartProducts: jasmine.Spy };
+  let cartServiceMock: { add: Mock };
+  let alertifyServiceMock: { success: Mock; error: Mock };
+  let dataServiceMock: { cartTotal$: Observable<number>; changeTotalCartProducts: Mock };
   let cartTotalSubject: Subject<number>;
   let routeParamsSubject: BehaviorSubject<Params>;
 
@@ -40,21 +40,21 @@ describe('ProductDetailComponent', () => {
       product: 'test-product'
     });
     cartServiceMock = {
-      add: jasmine.createSpy('add').and.returnValue(of({ totalItems: 3 }))
+      add: vi.fn().mockReturnValue(of({ totalItems: 3 }))
     };
     alertifyServiceMock = {
-      success: jasmine.createSpy('success'),
-      error: jasmine.createSpy('error')
+      success: vi.fn(),
+      error: vi.fn()
     };
     dataServiceMock = {
       cartTotal$: cartTotalSubject.asObservable(),
-      changeTotalCartProducts: jasmine.createSpy('changeTotalCartProducts')
+      changeTotalCartProducts: vi.fn()
     };
 
     await TestBed.configureTestingModule({
-      declarations: [ProductDetailComponent],
-      imports: [ReactiveFormsModule, RouterTestingModule],
+      imports: [ReactiveFormsModule, RouterModule, ProductDetailComponent],
       providers: [
+        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -89,7 +89,15 @@ describe('ProductDetailComponent', () => {
     component.productForm.controls['quantity'].setValue(null);
     fixture.detectChanges();
     const btn: HTMLButtonElement = fixture.nativeElement.querySelector('button[type="submit"]');
-    expect(btn.disabled).toBeTrue();
+    expect(btn.disabled).toBe(true);
+  });
+
+  it('should not add product to cart when form is invalid', () => {
+    component.productForm.controls['quantity'].setValue(0);
+
+    component.onSubmit();
+
+    expect(cartServiceMock.add).not.toHaveBeenCalled();
   });
 
   it('should add product to cart on submit success', () => {
@@ -101,7 +109,7 @@ describe('ProductDetailComponent', () => {
   });
 
   it('should show alertify error on submit failure', () => {
-    cartServiceMock.add.and.returnValue(throwError(() => 'error'));
+    cartServiceMock.add.mockReturnValue(throwError(() => 'error'));
 
     component.onSubmit();
 
@@ -119,8 +127,8 @@ describe('ProductDetailComponent', () => {
     expect(links[1].getAttribute('href')).toBe('/sklep/yerba-mate');
     expect(links[2].textContent?.trim()).toBe('Z ziołami');
     expect(links[2].getAttribute('href')).toBe('/sklep/yerba-mate/z-ziolami');
-    expect(links[1].hasAttribute('disabled')).toBeFalse();
-    expect(links[2].hasAttribute('disabled')).toBeFalse();
+    expect(links[1].hasAttribute('disabled')).toBe(false);
+    expect(links[2].hasAttribute('disabled')).toBe(false);
   });
 
   it('should mark the product name as the current breadcrumb page', () => {

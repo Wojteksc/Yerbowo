@@ -1,13 +1,21 @@
-import { Component, OnInit, OnDestroy, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { DataService } from 'src/app/core/services/data.service';
 import { MenuStateService } from 'src/app/shared/services/menu-state.service';
 import { Subscription } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-search',
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    FormsModule,
+  ],
 })
 export class SearchComponent implements OnInit, OnDestroy {
   totalCartProducts: any;

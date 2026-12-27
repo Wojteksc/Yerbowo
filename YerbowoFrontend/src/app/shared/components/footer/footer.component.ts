@@ -1,7 +1,9 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup, FormBuilder, Validators } from '@angular/forms';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { NewsletterService } from 'src/app/newsletter/services/newsletter.service';
+import { NgClass } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 interface FooterLink {
   label: string;
@@ -15,10 +17,16 @@ interface FooterLinkSection {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-footer',
   templateUrl: './footer.component.html',
   styleUrls: ['./footer.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    ReactiveFormsModule,
+    NgClass,
+    RouterLink
+  ],
 })
 export class FooterComponent implements OnInit, OnDestroy {
   newsletterForm!: FormGroup;

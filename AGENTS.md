@@ -28,7 +28,7 @@ Yerbowo to sklep internetowy z yerba mate, herbatami, ziołami i akcesoriami.
 
 Główny stos technologiczny:
 
-- frontend: Angular 16.2.x, RxJS, ngx-bootstrap, Karma/Jasmine,
+- frontend: Angular 22.3.x, TypeScript 6.0, standalone + lazy routes, RxJS 7.8, Vitest 5,
 - backend: ASP.NET Core / .NET 11 (`net11.0`), C#,
 - persistence: EF Core 11 + SQL Server,
 - komunikacja wewnętrzna: MediatR + własny `IRequestDispatcher`,
@@ -58,7 +58,8 @@ Yerbowo_joined/
 │  └─ Dockerfile
 ├─ YerbowoFrontend/
 │  ├─ src/app/
-│  ├─ e2e/
+│  ├─ eslint.config.mjs
+│  ├─ vitest-base.config.mts
 │  ├─ angular.json
 │  └─ package.json
 ├─ pipelines/
@@ -302,12 +303,18 @@ Używa NetArchTest i chroni granice warstw oraz część konwencji zależności.
 
 Frontend znajduje się w `YerbowoFrontend`.
 
-- Angular 16.2.x.
+- Angular 22.3.x, TypeScript ~6.0.3, Node 26.x.
 - RxJS 7.8.
-- ngx-bootstrap.
-- Auth0 Angular JWT.
-- Karma + Jasmine do testów jednostkowych.
-- Protractor do istniejących testów E2E.
+- Bootstrap 4 CSS + własny `PaginationComponent` (bez `ngx-bootstrap`).
+- `ngx-sonner` do powiadomień + własny `ConfirmDialogComponent` (bez `alertifyjs`).
+- `@fortawesome/fontawesome-free` 7.x.
+- `jwt-decode` + funkcyjny `jwtInterceptor` i `errorInterceptor` (bez `@auth0/angular-jwt`).
+- `@abacritt/angularx-social-login` 2.6.x.
+- Komponenty standalone, bootstrap przez `bootstrapApplication` i `src/app/app.config.ts`, routing lazy przez `*.routes.ts`.
+- Funkcyjne guardy (`CanActivateFn`/`CanDeactivateFn`), resolvery (`ResolveFn`) i interceptory (`HttpInterceptorFn`).
+- Vitest 5 + `@vitest/coverage-v8` (`@angular/build:unit-test`, jsdom) zamiast Karmy/Jasmine.
+- ESLint 10 flat config (`eslint.config.mjs`, `angular-eslint` + `typescript-eslint`).
+- Brak Protractora i katalogu `e2e/`; testy E2E są do dodania w osobnym zadaniu.
 
 Główne obszary w `src/app`:
 
@@ -323,9 +330,13 @@ Główne obszary w `src/app`:
 Przy zmianach frontendowych:
 
 - zachowuj istniejący podział na components/services/guards/resolvers/models,
-- nie migruj samodzielnie Angulara ani Protractora,
+- używaj komponentów standalone i wzorców z Angulara 22 (`@if`/`@for`, `inject`/konstruktor zgodnie z istniejącym kodem, sygnały tam, gdzie już są używane),
+- nie migruj samodzielnie Angulara ani Vitesta,
 - nie zmieniaj globalnie sposobu routingu, auth lub HTTP interceptors bez zadania przekrojowego,
-- sprawdzaj istniejące komponenty i serwisy przed tworzeniem nowych odpowiedników.
+- sprawdzaj istniejące komponenty i serwisy przed tworzeniem nowych odpowiedników,
+- nie dodawaj `ChangeDetectionStrategy.OnPush` globalnie „przy okazji” — komponenty historycznie używają `ChangeDetectionStrategy.Eager`,
+- w testach używaj API Vitest (`vi.fn`, `vi.spyOn`, `vi.useFakeTimers`, `await vi.advanceTimersByTimeAsync`) zamiast Jasmine/fakeAsync,
+- nowe lub zmieniane testy trzymaj w pokryciu ≥ 90% (progi globalne w `angular.json`).
 
 ---
 
@@ -387,16 +398,16 @@ Skrypt domyślnie przeszukuje bieżący katalog rekursywnie, dlatego uruchamiaj 
 
 ```powershell
 cd .\YerbowoFrontend
-npm install
+npm ci
 npm start
+npm run lint
 npm run build
 npm run production
 npm run test
 npm run test-headless
-npm run e2e
 ```
 
-`npm start` uruchamia `ng serve --ssl`.
+`npm start` uruchamia `ng serve --ssl`. `npm run test` uruchamia Vitest w trybie watch, a `npm run test-headless` uruchamia testy jednorazowo z coverage i raportem JUnit (`coverage/junit.xml`, `coverage/cobertura-coverage.xml`).
 
 ---
 
@@ -554,11 +565,11 @@ Backend:
 Frontend:
 
 - `windows-latest`,
-- Node 20.x,
+- Node 26.x,
 - `npm ci`,
 - production build,
-- headless tests z coverage,
-- artefakt `frontend-drop`.
+- headless tests z coverage (Vitest 5),
+- publikacja wyników JUnit (`PublishTestResults@2`), coverage (`PublishCodeCoverageResults@2`) i artefaktu `frontend-drop`.
 
 Docker:
 
@@ -602,9 +613,10 @@ CD nie buduje ani nie pushuje obrazu Docker — robi to CI. Automatyczny trigger
 - Projekty backendu: .NET 11 (`net11.0`).
 - CI backendu: .NET SDK 11.x.
 - Dockerfile backendu: obrazy .NET 11 (`sdk:11.0`, `aspnet:11.0-alpine`).
-- Angular: 16.2.x.
-- Protractor jest zachowany jako istniejące narzędzie E2E; nie migruj go bez osobnego zadania.
-- W `package.json` istnieje skrypt `npm run lint`, ale `angular.json` nie definiuje obecnie targetu `lint`; nie zakładaj, że ta komenda działa bez weryfikacji.
+- Angular: 22.3.x, TypeScript ~6.0.3, Node 26.x (Docker `node:26-alpine`, CI `26.x`).
+- Testy frontendu: Vitest 5 (`@angular/build:unit-test`, jsdom, coverage v8); Karma/Jasmine, `fakeAsync` i `karma.conf.js` zostały usunięte.
+- `npm run lint` działa przez target `lint` (`@angular-eslint/builder:lint`) i `eslint.config.mjs`; wybrane reguły stylistyczne Angulara 22 są wyłączone, aby nie wymuszać szerokiej migracji istniejących komponentów.
+- Protractor, katalog `e2e/` i skrypt `npm run e2e` zostały usunięte; testy E2E wymagają osobnego zadania.
 - Repozytorium zawiera migracje EF Core w `YerbowoBackend/src/Yerbowo.Infrastructure/DAL/Migrations`; schemat tworzy `Database.MigrateAsync()`.
 
 ---
@@ -630,7 +642,7 @@ Bez wyraźnego polecenia nie:
 
 - commituj, pushuj ani nie otwieraj PR-ów,
 - aktualizuj Angulara, .NET lub głównych bibliotek,
-- migruj Protractora na inne narzędzie,
+- przywracaj Protractora lub Karmy/Jasmine bez osobnego zadania,
 - zmieniaj strategii soft delete,
 - zmieniaj granic transakcji Unit of Work,
 - omijaj `IRequestDispatcher`/MediatR w kontrolerach,

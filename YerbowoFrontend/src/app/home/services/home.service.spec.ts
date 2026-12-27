@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HomeService } from './home.service';
 import { environment } from 'src/environments/environment';
 import { HomeProducts } from '../../shared/models/homeProducts';
@@ -31,8 +32,10 @@ describe('HomeService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [HomeService],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        HomeService],
     });
 
     service = TestBed.inject(HomeService);

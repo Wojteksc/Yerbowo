@@ -1,34 +1,47 @@
+import {
+  ActivatedRouteSnapshot,
+  CanDeactivateFn,
+  RouterStateSnapshot
+} from '@angular/router';
 import { AccountEditComponent } from '../components/account-edit/account-edit.component';
-import { PreventUnsavedChangesAccountEditGuard } from './prevent.unsaved.changes.account.edit.guard';
+import { preventUnsavedChangesAccountEditGuard } from './prevent.unsaved.changes.account.edit.guard';
 
-describe('PreventUnsavedChangesAccountEditGuard', () => {
-  let guard: PreventUnsavedChangesAccountEditGuard;
-  let confirmSpy: jasmine.Spy;
+describe('preventUnsavedChangesAccountEditGuard', () => {
+  const runGuard = (component: AccountEditComponent) =>
+    (preventUnsavedChangesAccountEditGuard as CanDeactivateFn<AccountEditComponent>)(
+      component,
+      {} as ActivatedRouteSnapshot,
+      {} as RouterStateSnapshot,
+      {} as RouterStateSnapshot
+    );
 
   beforeEach(() => {
-    guard = new PreventUnsavedChangesAccountEditGuard();
-    confirmSpy = spyOn(window, 'confirm');
+    vi.spyOn(window, 'confirm');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('should allow leaving when the form is not dirty', () => {
     const component = { accountForm: { dirty: false } } as AccountEditComponent;
 
-    expect(guard.canDeactivate(component)).toBeTrue();
-    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(runGuard(component)).toBe(true);
+    expect(window.confirm).not.toHaveBeenCalled();
   });
 
   it('should ask for confirmation when the form is dirty', () => {
-    confirmSpy.and.returnValue(true);
+    vi.mocked(window.confirm).mockReturnValue(true);
     const component = { accountForm: { dirty: true } } as AccountEditComponent;
 
-    expect(guard.canDeactivate(component)).toBeTrue();
-    expect(confirmSpy).toHaveBeenCalledWith('Opuścić strone? Wprowadzone zmiany mogą nie zostać zapisane.');
+    expect(runGuard(component)).toBe(true);
+    expect(window.confirm).toHaveBeenCalledWith('Opuścić stronę? Wprowadzone zmiany mogą nie zostać zapisane.');
   });
 
   it('should block leaving when the user cancels confirmation', () => {
-    confirmSpy.and.returnValue(false);
+    vi.mocked(window.confirm).mockReturnValue(false);
     const component = { accountForm: { dirty: true } } as AccountEditComponent;
 
-    expect(guard.canDeactivate(component)).toBeFalse();
+    expect(runGuard(component)).toBe(false);
   });
 });

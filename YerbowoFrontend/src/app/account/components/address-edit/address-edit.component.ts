@@ -1,16 +1,25 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AddressEdit } from 'src/app/account/models/addressEdit';
-import { UntypedFormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { AddressService } from 'src/app/account/services/address.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
+import { NgClass } from '@angular/common';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-address-edit',
   templateUrl: './address-edit.component.html',
   styleUrls: ['../../../shared/styles/form-center.css', './address-edit.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    AccountTabsComponent,
+    RouterLink,
+    ReactiveFormsModule,
+    NgClass
+  ],
 })
 export class AddressEditComponent implements OnInit {
   address: AddressEdit;

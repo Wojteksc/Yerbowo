@@ -1,32 +1,33 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
 import { ReactiveFormsModule } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { NewsletterService } from 'src/app/newsletter/services/newsletter.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { of, throwError } from 'rxjs';
+import type { Mocked } from 'vitest';
 
 describe('FooterComponent', () => {
   let component: FooterComponent;
   let fixture: ComponentFixture<FooterComponent>;
-  let newsletterServiceSpy: jasmine.SpyObj<NewsletterService>;
-  let alertifyServiceSpy: jasmine.SpyObj<AlertifyService>;
+  let newsletterServiceSpy: Mocked<Pick<NewsletterService, 'invite'>>;
+  let alertifyServiceSpy: Mocked<Pick<AlertifyService, 'success' | 'error'>>;
 
   beforeEach(async () => {
-    const newsletterSpy = jasmine.createSpyObj('NewsletterService', ['invite']);
-    const alertifySpy = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
+    const newsletterSpy = { invite: vi.fn() };
+    const alertifySpy = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
-      declarations: [FooterComponent],
-      imports: [ReactiveFormsModule, RouterTestingModule],
+      imports: [ReactiveFormsModule, RouterModule, FooterComponent],
       providers: [
+        provideRouter([]),
         { provide: NewsletterService, useValue: newsletterSpy },
         { provide: AlertifyService, useValue: alertifySpy },
       ],
     }).compileComponents();
 
-    newsletterServiceSpy = TestBed.inject(NewsletterService) as jasmine.SpyObj<NewsletterService>;
-    alertifyServiceSpy = TestBed.inject(AlertifyService) as jasmine.SpyObj<AlertifyService>;
+    newsletterServiceSpy = TestBed.inject(NewsletterService) as unknown as Mocked<Pick<NewsletterService, 'invite'>>;
+    alertifyServiceSpy = TestBed.inject(AlertifyService) as unknown as Mocked<Pick<AlertifyService, 'success' | 'error'>>;
   });
 
   beforeEach(() => {
@@ -40,31 +41,31 @@ describe('FooterComponent', () => {
   });
 
   it('should initialize newsletterForm with email control', () => {
-    expect(component.newsletterForm.contains('email')).toBeTrue();
-    expect(component.f.email.valid).toBeFalse();
+    expect(component.newsletterForm.contains('email')).toBe(true);
+    expect(component.f.email.valid).toBe(false);
   });
 
   it('should mark email invalid when empty', () => {
     component.f.email.setValue('');
-    expect(component.f.email.invalid).toBeTrue();
+    expect(component.f.email.invalid).toBe(true);
     expect(component.f.email.errors?.['required']).toBeTruthy();
   });
 
   it('should mark email invalid with wrong format', () => {
     component.f.email.setValue('invalidemail');
-    expect(component.f.email.invalid).toBeTrue();
+    expect(component.f.email.invalid).toBe(true);
     expect(component.f.email.errors?.['email']).toBeTruthy();
   });
 
   it('should mark email valid with correct format', () => {
     component.f.email.setValue('test@example.com');
-    expect(component.f.email.valid).toBeTrue();
+    expect(component.f.email.valid).toBe(true);
   });
 
   it('should call invite and alert success on valid form submission', () => {
     const testEmail = 'test@example.com';
     component.f.email.setValue(testEmail);
-    newsletterServiceSpy.invite.and.returnValue(of('Zaproszenie wysłane'));
+    newsletterServiceSpy.invite.mockReturnValue(of('Zaproszenie wysłane'));
     
     component.invite();
 
@@ -82,7 +83,7 @@ describe('FooterComponent', () => {
     const testEmail = 'test@example.com';
     component.f.email.setValue(testEmail);
     const errorMsg = 'Błąd zaproszenia';
-    newsletterServiceSpy.invite.and.returnValue(throwError(() => errorMsg));
+    newsletterServiceSpy.invite.mockReturnValue(throwError(() => errorMsg));
 
     component.invite();
 
@@ -91,7 +92,7 @@ describe('FooterComponent', () => {
 
   it('should react to media query changes and remove the listener on destroy', () => {
     const listeners: Array<(event: MediaQueryListEvent) => void> = [];
-    const removeEventListenerSpy = jasmine.createSpy('removeEventListener');
+    const removeEventListenerSpy = vi.fn();
     const mediaQueryMock = {
       matches: true,
       addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) => {
@@ -99,16 +100,16 @@ describe('FooterComponent', () => {
       },
       removeEventListener: removeEventListenerSpy,
     } as unknown as MediaQueryList;
-    spyOn(window, 'matchMedia').and.returnValue(mediaQueryMock);
+    vi.spyOn(window, 'matchMedia').mockReturnValue(mediaQueryMock);
 
     const mobileFixture = TestBed.createComponent(FooterComponent);
     mobileFixture.detectChanges();
 
-    expect(mobileFixture.componentInstance.isMobile).toBeTrue();
+    expect(mobileFixture.componentInstance.isMobile).toBe(true);
     expect(listeners.length).toBe(1);
 
     listeners[0]({ matches: false } as MediaQueryListEvent);
-    expect(mobileFixture.componentInstance.isMobile).toBeFalse();
+    expect(mobileFixture.componentInstance.isMobile).toBe(false);
 
     mobileFixture.destroy();
     expect(removeEventListenerSpy).toHaveBeenCalled();
@@ -117,15 +118,43 @@ describe('FooterComponent', () => {
   it('should toggle footer sections only in mobile layout', () => {
     component.isMobile = false;
     component.toggleSection('shop');
-    expect(component.isSectionOpen('shop')).toBeTrue();
+    expect(component.isSectionOpen('shop')).toBe(true);
 
     component.isMobile = true;
-    expect(component.isSectionOpen('shop')).toBeFalse();
+    expect(component.isSectionOpen('shop')).toBe(false);
 
     component.toggleSection('shop');
-    expect(component.isSectionOpen('shop')).toBeTrue();
+    expect(component.isSectionOpen('shop')).toBe(true);
 
     component.toggleSection('shop');
-    expect(component.isSectionOpen('shop')).toBeFalse();
+    expect(component.isSectionOpen('shop')).toBe(false);
+  });
+
+  it('should render the current copyright year', () => {
+    const footerBottom = fixture.nativeElement.querySelector('.footer-bottom') as HTMLElement;
+
+    expect(footerBottom.textContent).toContain('Copyright \u00a9 2027');
+  });
+
+  it('should handle missing matchMedia during initialization and destruction', () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: undefined
+    });
+
+    try {
+      const noMediaFixture = TestBed.createComponent(FooterComponent);
+      expect(() => noMediaFixture.detectChanges()).not.toThrow();
+      expect(noMediaFixture.componentInstance.isMobile).toBe(false);
+      expect(() => noMediaFixture.destroy()).not.toThrow();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia
+      });
+    }
   });
 });

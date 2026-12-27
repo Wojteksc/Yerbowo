@@ -1,26 +1,21 @@
-import { Injectable } from '@angular/core';
-import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpErrorResponse, HTTP_INTERCEPTORS } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
-@Injectable()
-export class ErrorInterceptor implements HttpInterceptor {
-    intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const authReq = req.clone({
+    withCredentials: true
+  });
 
-        const authReq = req.clone({
-            withCredentials: true
-        });
+  return next(authReq).pipe(
+    catchError((error: HttpErrorResponse) => {
+      const apiError = error.error;
 
-        return next.handle(authReq).pipe(
-            catchError((error: HttpErrorResponse) => {
-                const apiError = error.error;
+      if (apiError && apiError.reason) {
+        return throwError(() => apiError.reason);
+      }
 
-                if (apiError && apiError.reason) {
-                    return throwError(() => apiError.reason);
-                }
-
-                return throwError(() => 'Błąd serwera.');
-            })
-        );
-    }
-}
+      return throwError(() => 'Błąd serwera.');
+    })
+  );
+};

@@ -1,10 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
 import { OrderHistoryDetailComponent } from './order-history-detail.component';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, provideRouter, RouterModule } from '@angular/router';
 import { of } from 'rxjs';
-import { DebugElement } from '@angular/core';
-import { By } from '@angular/platform-browser';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
@@ -62,9 +59,9 @@ describe('OrderHistoryDetailComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      declarations: [OrderHistoryDetailComponent, AccountTabsComponent],
-      imports: [RouterTestingModule],
+      imports: [RouterModule, OrderHistoryDetailComponent, AccountTabsComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: { decodedToken: null } },
         { provide: ActivatedRoute, useValue: activatedRouteStub }
       ]

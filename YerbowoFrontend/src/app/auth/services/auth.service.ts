@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs/operators';
-import { JwtHelperService } from '@auth0/angular-jwt';
+import { jwtDecode } from 'jwt-decode';
 import { Observable } from 'rxjs';
 import { User } from '../../shared/models/user';
 
@@ -16,7 +16,6 @@ interface AuthResponse {
 })
 export class AuthService {
   private readonly baseUrl = environment.apiUrl + 'auth/';
-  private jwtHelper = new JwtHelperService();
   decodedToken: any = null;
   photoUrl: string | null = null;
 
@@ -49,7 +48,7 @@ export class AuthService {
 
   isLoggedIn(): boolean {
     const token = localStorage.getItem('token');
-    return token != null && !this.jwtHelper.isTokenExpired(token);
+    return token != null && !this.isTokenExpired(token);
   }
 
   register(user: User): Observable<any> {
@@ -66,7 +65,7 @@ export class AuthService {
 
     if (token) {
       try {
-        this.decodedToken = this.jwtHelper.decodeToken(token);
+        this.decodedToken = jwtDecode(token);
       } catch {
         this.decodedToken = null;
       }
@@ -82,11 +81,23 @@ export class AuthService {
   private handleAuthResponse(response: AuthResponse): void {
     if (response.token?.token) {
       localStorage.setItem('token', response.token.token);
-      this.decodedToken = this.jwtHelper.decodeToken(response.token.token);
+      this.decodedToken = jwtDecode(response.token.token);
     }
     if (response.photoUrl) {
       localStorage.setItem('photoUrl', response.photoUrl);
       this.photoUrl = response.photoUrl;
+    }
+  }
+
+  private isTokenExpired(token: string): boolean {
+    try {
+      const decoded = jwtDecode<{ exp?: number }>(token);
+      if (!decoded.exp) {
+        return false;
+      }
+      return decoded.exp * 1000 <= Date.now();
+    } catch {
+      return true;
     }
   }
 }

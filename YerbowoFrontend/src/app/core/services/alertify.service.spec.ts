@@ -1,92 +1,73 @@
 import { TestBed } from '@angular/core/testing';
+import { toast } from 'ngx-sonner';
+import type { Mocked } from 'vitest';
 import { AlertifyService } from './alertify.service';
-
-declare let alertify: any;
+import { ConfirmDialogService } from './confirm-dialog.service';
 
 describe('AlertifyService', () => {
   let service: AlertifyService;
-
-  const setSpy = jasmine.createSpy('set');
-  const confirmCallbackSpy = jasmine.createSpy('confirmCallback');
-
-  const alertifyMock = {
-    confirm: jasmine.createSpy('confirm').and.callFake((message: string, callback: (confirmed: boolean) => void) => {
-      confirmCallbackSpy.and.callFake(callback);
-      return {
-        set: setSpy.and.callFake(() => {
-          return {
-            set: setSpy
-          };
-        })
-      };
-    }),
-    success: jasmine.createSpy('success'),
-    error: jasmine.createSpy('error'),
-    warning: jasmine.createSpy('warning'),
-    message: jasmine.createSpy('message')
-  };
+  let confirmDialog: Mocked<Pick<ConfirmDialogService, 'open'>>;
 
   beforeEach(() => {
-    (window as any).alertify = alertifyMock;
+    confirmDialog = { open: vi.fn() };
 
     TestBed.configureTestingModule({
-      providers: [AlertifyService]
+      providers: [
+        AlertifyService,
+        { provide: ConfirmDialogService, useValue: confirmDialog }
+      ]
     });
 
     service = TestBed.inject(AlertifyService);
-
-
-    setSpy.calls.reset();
-    alertifyMock.confirm.calls.reset();
-    alertifyMock.success.calls.reset();
-    alertifyMock.error.calls.reset();
-    alertifyMock.warning.calls.reset();
-    alertifyMock.message.calls.reset();
-    confirmCallbackSpy.calls.reset();
   });
 
-  it('should call alertify.confirm with correct params and invoke callback on confirm', () => {
-    const message = 'Potwierdź akcję';
-    const title = 'Uwaga';
-    const okCallback = jasmine.createSpy('okCallback');
+  it('should delegate confirm to ConfirmDialogService with Polish labels', () => {
+    const okCallback = vi.fn();
 
-    service.confirm(message, title, okCallback);
+    service.confirm('Potwierdź akcję', 'Uwaga', okCallback);
 
-    expect(alertifyMock.confirm).toHaveBeenCalledWith(message, jasmine.any(Function));
-    expect(setSpy).toHaveBeenCalledWith({ title });
-    expect(setSpy).toHaveBeenCalledWith({ labels: { ok: 'Tak', cancel: 'Nie' } });
-
-    const callback = alertifyMock.confirm.calls.argsFor(0)[1];
-    callback(true);
-    expect(okCallback).toHaveBeenCalled();
-
-    okCallback.calls.reset();
-    callback(false);
-    expect(okCallback).not.toHaveBeenCalled();
+    expect(confirmDialog.open).toHaveBeenCalledWith(
+      'Potwierdź akcję',
+      'Uwaga',
+      okCallback,
+      'Tak',
+      'Nie'
+    );
   });
 
-  it('should call alertify.success with message and default wait time', () => {
+  it('should call toast.success with default duration', () => {
+    vi.spyOn(toast, 'success').mockImplementation(() => '');
     service.success('Sukces!');
-    expect(alertifyMock.success).toHaveBeenCalledWith('Sukces!', 5);
+    expect(toast.success).toHaveBeenCalledWith('Sukces!', { duration: 5000 });
   });
 
-  it('should call alertify.success with message and custom wait time', () => {
+  it('should call toast.success with custom wait time', () => {
+    vi.spyOn(toast, 'success').mockImplementation(() => '');
     service.success('Szybki sukces!', 10);
-    expect(alertifyMock.success).toHaveBeenCalledWith('Szybki sukces!', 10);
+    expect(toast.success).toHaveBeenCalledWith('Szybki sukces!', { duration: 10000 });
   });
 
-  it('should call alertify.error with message', () => {
+  it('should keep toast open when wait time is zero', () => {
+    vi.spyOn(toast, 'success').mockImplementation(() => '');
+    service.success('Stały sukces!', 0);
+    expect(toast.success).toHaveBeenCalledWith('Stały sukces!', { duration: Infinity });
+  });
+
+  it('should call toast.error with message', () => {
+    vi.spyOn(toast, 'error').mockImplementation(() => '');
     service.error('Błąd!');
-    expect(alertifyMock.error).toHaveBeenCalledWith('Błąd!');
+    expect(toast.error).toHaveBeenCalledWith('Błąd!');
   });
 
-  it('should call alertify.warning with message', () => {
+  it('should call toast.warning with message', () => {
+    vi.spyOn(toast, 'warning').mockImplementation(() => '');
     service.warning('Ostrzeżenie!');
-    expect(alertifyMock.warning).toHaveBeenCalledWith('Ostrzeżenie!');
+    expect(toast.warning).toHaveBeenCalledWith('Ostrzeżenie!');
   });
 
-  it('should call alertify.message with message', () => {
+  it('should call toast.info with message', () => {
+    vi.spyOn(toast, 'info').mockImplementation(() => '');
     service.message('Informacja!');
-    expect(alertifyMock.message).toHaveBeenCalledWith('Informacja!');
+    expect(toast.info).toHaveBeenCalledWith('Informacja!');
   });
 });

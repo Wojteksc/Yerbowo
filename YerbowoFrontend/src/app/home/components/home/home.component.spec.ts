@@ -5,7 +5,8 @@ import { AuthService } from 'src/app/auth/services/auth.service';
 import { CartService } from 'src/app/cart/services/cart.service';
 import { DataService } from 'src/app/core/services/data.service';
 import { of, Subject } from 'rxjs';
-import { Router, NavigationStart } from '@angular/router';
+import { NavigationStart, Router, provideRouter } from '@angular/router';
+import type { Mock } from 'vitest';
 
 @Component({
   selector: 'app-slider',
@@ -23,20 +24,20 @@ describe('HomeComponent', () => {
   let component: HomeComponent;
   let fixture: ComponentFixture<HomeComponent>;
 
-  let authServiceMock: { restoreSession: jasmine.Spy };
-  let cartServiceMock: { getTotalCartProducts: jasmine.Spy };
-  let dataServiceMock: { changeTotalCartProducts: jasmine.Spy; cartTotal$: Subject<number> };
+  let authServiceMock: { restoreSession: Mock };
+  let cartServiceMock: { getTotalCartProducts: Mock };
+  let dataServiceMock: { changeTotalCartProducts: Mock; cartTotal$: Subject<number> };
   let routerMock: { events: Subject<any> };
 
   beforeEach(async () => {
     authServiceMock = {
-      restoreSession: jasmine.createSpy('restoreSession')
+      restoreSession: vi.fn()
     };
     cartServiceMock = {
-      getTotalCartProducts: jasmine.createSpy('getTotalCartProducts').and.returnValue(of(5))
+      getTotalCartProducts: vi.fn().mockReturnValue(of(5))
     };
     dataServiceMock = {
-      changeTotalCartProducts: jasmine.createSpy('changeTotalCartProducts'),
+      changeTotalCartProducts: vi.fn(),
       cartTotal$: new Subject<number>()
     };
     routerMock = {
@@ -44,14 +45,17 @@ describe('HomeComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      declarations: [HomeComponent, SliderStubComponent, ProductTabsStubComponent],
+      imports: [HomeComponent, SliderStubComponent, ProductTabsStubComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: authServiceMock },
         { provide: CartService, useValue: cartServiceMock },
-        { provide: DataService, useValue: dataServiceMock },
-        { provide: Router, useValue: routerMock }
+        { provide: DataService, useValue: dataServiceMock }
       ]
     }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'events', 'get').mockReturnValue(routerMock.events);
 
     fixture = TestBed.createComponent(HomeComponent);
     component = fixture.componentInstance;

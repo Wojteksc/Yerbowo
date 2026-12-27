@@ -1,16 +1,18 @@
-import { Component, EventEmitter, OnInit, Output, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ProductDetail } from 'src/app/products/models/productDetail';
-import { ActivatedRoute } from '@angular/router';
-import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { UntypedFormControl, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CartService } from 'src/app/cart/services/cart.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { DataService } from 'src/app/core/services/data.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-product-detail',
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [ReactiveFormsModule, RouterLink],
 })
 export class ProductDetailComponent implements OnInit {
   product: ProductDetail;

@@ -1,13 +1,12 @@
-import { Injectable } from '@angular/core';
+import { CanDeactivateFn } from '@angular/router';
 
 import { AccountEditComponent } from '../components/account-edit/account-edit.component';
 
-@Injectable()
-export class PreventUnsavedChangesAccountEditGuard  {
-  canDeactivate(component: AccountEditComponent) {
-    if (component.accountForm.dirty) {
-      return confirm('Opuścić strone? Wprowadzone zmiany mogą nie zostać zapisane.');
-    }
-    return true;
+export const preventUnsavedChangesAccountEditGuard: CanDeactivateFn<AccountEditComponent> = (
+  component
+) => {
+  if (component.accountForm.dirty) {
+    return confirm('Opuścić stronę? Wprowadzone zmiany mogą nie zostać zapisane.');
   }
-}
+  return true;
+};

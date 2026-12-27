@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { UserService } from './user.service';
 import { User } from '../../shared/models/user';
 import { environment } from 'src/environments/environment';
@@ -25,8 +26,10 @@ describe('UserService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [UserService]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        UserService]
     });
 
     service = TestBed.inject(UserService);

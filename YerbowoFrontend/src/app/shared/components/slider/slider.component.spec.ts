@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { SliderComponent } from './slider.component';
 import { By } from '@angular/platform-browser';
 
@@ -9,8 +9,8 @@ describe('SliderComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ SliderComponent ],
-      imports: [ RouterTestingModule.withRoutes([]) ],
+      imports: [RouterModule, SliderComponent],
+      providers: [provideRouter([])]
     }).compileComponents();
   });
 

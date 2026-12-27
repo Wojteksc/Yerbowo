@@ -1,5 +1,5 @@
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { MenuStateService } from 'src/app/shared/services/menu-state.service';
 
@@ -15,10 +15,14 @@ export interface MenuCategory {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-menu',
   templateUrl: './menu.component.html',
   styleUrls: ['./menu.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    RouterLink
+  ],
 })
 export class MenuComponent implements OnInit, OnDestroy {
   @ViewChild('drawer') drawer?: ElementRef<HTMLElement>;

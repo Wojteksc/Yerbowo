@@ -1,10 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter, RouterModule } from '@angular/router';
 import { NavComponent } from './nav.component';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { SocialAuthService } from '@abacritt/angularx-social-login';
-import { of } from 'rxjs';
 
 describe('NavComponent', () => {
   let component: NavComponent;
@@ -16,27 +14,27 @@ describe('NavComponent', () => {
 
   beforeEach(async () => {
     authServiceMock = {
-      isLoggedIn: jasmine.createSpy('isLoggedIn'),
-      signOut: jasmine.createSpy('signOut'),
+      isLoggedIn: vi.fn(),
+      signOut: vi.fn(),
       photoUrl: 'test-photo.jpg',
       decodedToken: { unique_name: 'testuser@example.com' }
     };
 
     socialAuthServiceMock = {
-      signOut: jasmine.createSpy('signOut')
+      signOut: vi.fn()
     };
 
     await TestBed.configureTestingModule({
-      declarations: [NavComponent],
-      imports: [RouterTestingModule],
+      imports: [RouterModule, NavComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: authServiceMock },
         { provide: SocialAuthService, useValue: socialAuthServiceMock },
       ],
     }).compileComponents();
 
     routerMock = TestBed.inject(Router);
-    spyOn(routerMock, 'navigate');
+    vi.spyOn(routerMock, 'navigate').mockResolvedValue(true);
   });
 
   beforeEach(() => {
@@ -51,14 +49,14 @@ describe('NavComponent', () => {
 
   describe('isLoggedIn', () => {
     it('should return true if authService.isLoggedIn returns true', () => {
-      authServiceMock.isLoggedIn.and.returnValue(true);
-      expect(component.isLoggedIn()).toBeTrue();
+      authServiceMock.isLoggedIn.mockReturnValue(true);
+      expect(component.isLoggedIn()).toBe(true);
       expect(authServiceMock.isLoggedIn).toHaveBeenCalled();
     });
 
     it('should return false if authService.isLoggedIn returns false', () => {
-      authServiceMock.isLoggedIn.and.returnValue(false);
-      expect(component.isLoggedIn()).toBeFalse();
+      authServiceMock.isLoggedIn.mockReturnValue(false);
+      expect(component.isLoggedIn()).toBe(false);
       expect(authServiceMock.isLoggedIn).toHaveBeenCalled();
     });
   });

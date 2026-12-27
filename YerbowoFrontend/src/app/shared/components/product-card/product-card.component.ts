@@ -1,17 +1,24 @@
-import { Component, OnInit, OnDestroy, ViewEncapsulation, Input } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewEncapsulation, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { ProductState } from 'src/app/shared/enums/productState.enum';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CartService } from 'src/app/cart/services/cart.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { DataService } from 'src/app/core/services/data.service';
 import { Subscription } from 'rxjs';
+import { RouterLink } from '@angular/router';
+
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-product-card',
   templateUrl: './product-card.component.html',
   styleUrls: ['./product-card.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    RouterLink,
+    ReactiveFormsModule
+  ],
 })
 export class ProductCardComponent implements OnInit, OnDestroy {
   @Input() product!: ProductCard;

@@ -1,26 +1,23 @@
-import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, Router } from '@angular/router';
+import { inject } from '@angular/core';
+import { ResolveFn, Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { AuthService } from '../../auth/services/auth.service';
 import { catchError } from 'rxjs/operators';
+import { AuthService } from '../../auth/services/auth.service';
 import { AlertifyService } from '../../core/services/alertify.service';
 import { AddressService } from '../services/address.service';
 import { AddressDetail } from '../models/addressDetail';
 
-@Injectable()
-export class AddressEditResolver  {
-  constructor(private addressService: AddressService,  
-    private authService: AuthService,
-    private router: Router, 
-    private alertify: AlertifyService) {}
+export const addressEditResolver: ResolveFn<AddressDetail> = (route): Observable<AddressDetail> => {
+  const addressService = inject(AddressService);
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const alertify = inject(AlertifyService);
 
-  resolve(route: ActivatedRouteSnapshot): Observable<AddressDetail> {
-    return this.addressService.getAddress(this.authService.decodedToken.sub, route.params['id']).pipe(
-      catchError(error => {
-        this.alertify.error('Błąd podczas pobrania danych');
-        this.router.navigate(['/moje-konto/adresy']);
-        return of(null);
-      })
-    );
-  }
-}
+  return addressService.getAddress(authService.decodedToken.sub, route.params['id']).pipe(
+    catchError(() => {
+      alertify.error('Błąd podczas pobrania danych');
+      router.navigate(['/moje-konto/adresy']);
+      return of(null);
+    })
+  );
+};

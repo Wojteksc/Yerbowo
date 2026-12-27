@@ -2,15 +2,15 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { PaginationModule } from 'ngx-bootstrap/pagination';
+import { PaginationComponent } from 'src/app/shared/components/pagination/pagination.component';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
-import { Params, ActivatedRoute } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { Params, ActivatedRoute, provideRouter, RouterModule } from '@angular/router';
 import { ProductListComponent } from './product-list.component';
 import { ProductService } from 'src/app/products/services/product.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { PaginatedResult } from 'src/app/shared/models/pagination';
+import type { Mock } from 'vitest';
 
 @Component({
   selector: 'app-product-card',
@@ -52,8 +52,8 @@ describe('ProductListComponent', () => {
 
   let routeParams: BehaviorSubject<Params>;
   let activatedRouteMock: { snapshot: { params: Params }; params: Observable<Params>; data: Observable<{ products?: PaginatedResult<ProductCard[]> }> };
-  let productServiceMock: { getProducts: jasmine.Spy };
-  let alertifyMock: { error: jasmine.Spy };
+  let productServiceMock: { getProducts: Mock };
+  let alertifyMock: { error: Mock };
 
   beforeEach(async () => {
     routeParams = new BehaviorSubject<Params>({ category: 'herbata', subcategory: 'zielona' });
@@ -65,24 +65,23 @@ describe('ProductListComponent', () => {
       data: of({ products: paginatedMock })
     };
     productServiceMock = {
-      getProducts: jasmine.createSpy('getProducts').and.returnValue(of(paginatedMock))
+      getProducts: vi.fn().mockReturnValue(of(paginatedMock))
     };
     alertifyMock = {
-      error: jasmine.createSpy('error')
+      error: vi.fn()
     };
 
     await TestBed.configureTestingModule({
-      declarations: [
-        ProductListComponent,
-        MockProductCardComponent
-      ],
       imports: [
         CommonModule,
         FormsModule,
-        RouterTestingModule,
-        PaginationModule.forRoot()
+        RouterModule,
+        PaginationComponent,
+        ProductListComponent,
+        MockProductCardComponent
       ],
       providers: [
+        provideRouter([]),
         { provide: ActivatedRoute, useValue: activatedRouteMock },
         { provide: ProductService, useValue: productServiceMock },
         { provide: AlertifyService, useValue: alertifyMock }
@@ -140,7 +139,7 @@ describe('ProductListComponent', () => {
     expect(heading.textContent.trim()).toBe('YERBA MATE');
     expect(fixture.nativeElement.querySelectorAll('.breadcrumbs a').length).toBe(1);
 
-    productServiceMock.getProducts.and.returnValue(of(secondPageMock));
+    productServiceMock.getProducts.mockReturnValue(of(secondPageMock));
     component.pageChanged({ page: 2 });
     expect(productServiceMock.getProducts).toHaveBeenCalledWith(2, 10, 'yerba-mate', '');
   });
@@ -154,16 +153,16 @@ describe('ProductListComponent', () => {
   });
 
   it('should return true if products exist', () => {
-    expect(component.hasProducts).toBeTrue();
+    expect(component.hasProducts).toBe(true);
   });
 
   it('should return false if products array is empty', () => {
     component.products = [];
-    expect(component.hasProducts).toBeFalse();
+    expect(component.hasProducts).toBe(false);
   });
 
   it('should load products on page change', () => {
-    productServiceMock.getProducts.and.returnValue(of(secondPageMock));
+    productServiceMock.getProducts.mockReturnValue(of(secondPageMock));
 
     component.pageChanged({ page: 2 });
 
@@ -173,7 +172,7 @@ describe('ProductListComponent', () => {
   });
 
   it('should handle error when loadProducts fails', () => {
-    productServiceMock.getProducts.and.returnValue(throwError(() => 'Błąd API'));
+    productServiceMock.getProducts.mockReturnValue(throwError(() => 'Błąd API'));
 
     component.loadProducts();
 

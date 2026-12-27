@@ -1,29 +1,41 @@
-import { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import type { Mocked } from 'vitest';
 import { AuthService } from '../services/auth.service';
-import { AuthGuard } from './auth.guard';
+import { authGuard } from './auth.guard';
 
-describe('AuthGuard', () => {
-  let guard: AuthGuard;
-  let authService: jasmine.SpyObj<AuthService>;
-  let router: jasmine.SpyObj<Router>;
+describe('authGuard', () => {
+  let authService: Mocked<Pick<AuthService, 'isLoggedIn'>>;
+  let router: Mocked<Pick<Router, 'navigate'>>;
+
+  const runGuard = () =>
+    TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
+    );
 
   beforeEach(() => {
-    authService = jasmine.createSpyObj('AuthService', ['isLoggedIn']);
-    router = jasmine.createSpyObj('Router', ['navigate']);
-    guard = new AuthGuard(authService, router);
+    authService = { isLoggedIn: vi.fn() };
+    router = { navigate: vi.fn() };
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: authService },
+        { provide: Router, useValue: router }
+      ]
+    });
   });
 
   it('should allow access when the user is logged in', () => {
-    authService.isLoggedIn.and.returnValue(true);
+    authService.isLoggedIn.mockReturnValue(true);
 
-    expect(guard.canActivate()).toBeTrue();
+    expect(runGuard()).toBe(true);
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('should redirect home and deny access when the user is not logged in', () => {
-    authService.isLoggedIn.and.returnValue(false);
+    authService.isLoggedIn.mockReturnValue(false);
 
-    expect(guard.canActivate()).toBeFalse();
+    expect(runGuard()).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['']);
   });
 });

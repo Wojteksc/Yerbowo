@@ -13,25 +13,3 @@
   justify-content: center;
   margin-top: var(--space-6);
 }
-
-.pagination-wrapper ::ng-deep .pagination {
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-}
-
-.pagination-wrapper ::ng-deep .page-link {
-  min-width: 40px;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-ink-soft);
-  border-radius: var(--radius-sm);
-}
-
-.pagination-wrapper ::ng-deep .page-item.active .page-link {
-  color: #fff;
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-}

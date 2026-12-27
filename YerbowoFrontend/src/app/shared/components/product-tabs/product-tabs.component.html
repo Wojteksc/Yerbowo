@@ -10,7 +10,7 @@
       [tabIndex]="activeTab === 'bestsellers' ? 0 : -1"
       (click)="selectTab('bestsellers')"
       (keydown)="onTabKeydown($event, 0)"
-    >
+      >
       NAJCZĘŚCIEJ KUPOWANE
     </button>
     <button
@@ -23,7 +23,7 @@
       [tabIndex]="activeTab === 'news' ? 0 : -1"
       (click)="selectTab('news')"
       (keydown)="onTabKeydown($event, 1)"
-    >
+      >
       NOWOŚCI
     </button>
     <button
@@ -36,55 +36,69 @@
       [tabIndex]="activeTab === 'promotions' ? 0 : -1"
       (click)="selectTab('promotions')"
       (keydown)="onTabKeydown($event, 2)"
-    >
+      >
       PROMOCJE
     </button>
   </div>
 
-  <section
-    id="panel-bestsellers"
-    class="tab-content"
-    role="tabpanel"
-    aria-labelledby="tab-bestsellers"
-    *ngIf="activeTab === 'bestsellers'"
-  >
-    <div class="wrapper-products" *ngIf="bestsellers.length > 0; else emptyBestsellers">
-      <app-product-card *ngFor="let product of bestsellers" [product]="product"></app-product-card>
-    </div>
-    <ng-template #emptyBestsellers>
-      <p class="empty-state">Brak produktów w tej sekcji.</p>
-    </ng-template>
-  </section>
+  @if (activeTab === 'bestsellers') {
+    <section
+      id="panel-bestsellers"
+      class="tab-content"
+      role="tabpanel"
+      aria-labelledby="tab-bestsellers"
+      >
+      @if (bestsellers.length > 0) {
+        <div class="wrapper-products">
+          @for (product of bestsellers; track product) {
+            <app-product-card [product]="product"></app-product-card>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">Brak produktów w tej sekcji.</p>
+      }
+    </section>
+  }
 
-  <section
-    id="panel-news"
-    class="tab-content"
-    role="tabpanel"
-    aria-labelledby="tab-news"
-    *ngIf="activeTab === 'news'"
-  >
-    <div class="wrapper-products" *ngIf="news.length > 0; else emptyNews">
-      <app-product-card *ngFor="let product of news" [product]="product"></app-product-card>
-    </div>
-    <ng-template #emptyNews>
-      <p class="empty-state">Brak produktów w tej sekcji.</p>
-    </ng-template>
-  </section>
+  @if (activeTab === 'news') {
+    <section
+      id="panel-news"
+      class="tab-content"
+      role="tabpanel"
+      aria-labelledby="tab-news"
+      >
+      @if (news.length > 0) {
+        <div class="wrapper-products">
+          @for (product of news; track product) {
+            <app-product-card [product]="product"></app-product-card>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">Brak produktów w tej sekcji.</p>
+      }
+    </section>
+  }
 
-  <section
-    id="panel-promotions"
-    class="tab-content"
-    role="tabpanel"
-    aria-labelledby="tab-promotions"
-    *ngIf="activeTab === 'promotions'"
-  >
-    <div class="wrapper-products" *ngIf="promotions.length > 0; else emptyPromotions">
-      <app-product-card *ngFor="let product of promotions" [product]="product"></app-product-card>
-    </div>
-    <ng-template #emptyPromotions>
-      <p class="empty-state">Brak produktów w tej sekcji.</p>
-    </ng-template>
-  </section>
+  @if (activeTab === 'promotions') {
+    <section
+      id="panel-promotions"
+      class="tab-content"
+      role="tabpanel"
+      aria-labelledby="tab-promotions"
+      >
+      @if (promotions.length > 0) {
+        <div class="wrapper-products">
+          @for (product of promotions; track product) {
+            <app-product-card [product]="product"></app-product-card>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">Brak produktów w tej sekcji.</p>
+      }
+    </section>
+  }
 
-  <div class="loader" *ngIf="isLoading" role="status" aria-label="Ładowanie produktów"></div>
+  @if (isLoading) {
+    <div class="loader" role="status" aria-label="Ładowanie produktów"></div>
+  }
 </div>

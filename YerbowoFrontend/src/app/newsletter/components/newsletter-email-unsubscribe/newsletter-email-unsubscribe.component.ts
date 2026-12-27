@@ -1,9 +1,10 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { NewsletterService } from 'src/app/newsletter/services/newsletter.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-newsletter-email-unsubscribe',
   templateUrl: './newsletter-email-unsubscribe.component.html',
   styleUrls: ['./newsletter-email-unsubscribe.component.css'],

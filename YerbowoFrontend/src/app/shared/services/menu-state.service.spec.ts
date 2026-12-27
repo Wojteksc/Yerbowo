@@ -11,7 +11,7 @@ describe('MenuStateService', () => {
   });
 
   it('should start closed', () => {
-    expect(service.isOpen).toBeFalse();
+    expect(service.isOpen).toBe(false);
   });
 
   it('should emit state changes through isOpen$', () => {
@@ -27,16 +27,16 @@ describe('MenuStateService', () => {
     subscription.unsubscribe();
 
     expect(states).toEqual([false, true, false, true]);
-    expect(service.isOpen).toBeTrue();
+    expect(service.isOpen).toBe(true);
   });
 
   it('should toggle state with toggle()', () => {
     service.open();
 
     service.toggle();
-    expect(service.isOpen).toBeFalse();
+    expect(service.isOpen).toBe(false);
 
     service.toggle();
-    expect(service.isOpen).toBeTrue();
+    expect(service.isOpen).toBe(true);
   });
 });

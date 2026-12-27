@@ -1,7 +1,6 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AccountEditComponent } from './account-edit.component';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, provideRouter, RouterModule } from '@angular/router';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { UserService } from 'src/app/account/services/user.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
@@ -13,7 +12,9 @@ import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 describe('AccountEditComponent', () => {
   let component: AccountEditComponent;
   let fixture: ComponentFixture<AccountEditComponent>;
-  let mockUserService, mockAuthService, mockAlertifyService;
+  let mockUserService: { updateUser: ReturnType<typeof vi.fn> };
+  let mockAuthService: any;
+  let mockAlertifyService: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   const userMock = {
     id: 1,
@@ -28,14 +29,14 @@ describe('AccountEditComponent', () => {
   };
 
   beforeEach(async () => {
-    mockUserService = jasmine.createSpyObj('UserService', ['updateUser']);
+    mockUserService = { updateUser: vi.fn() };
     mockAuthService = { decodedToken: { sub: '123' } };
-    mockAlertifyService = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
+    mockAlertifyService = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
-      declarations: [AccountEditComponent, AccountTabsComponent],
-      imports: [RouterTestingModule, ReactiveFormsModule],
+      imports: [RouterModule, ReactiveFormsModule, AccountEditComponent, AccountTabsComponent],
       providers: [
+        provideRouter([]),
         UntypedFormBuilder,
         { provide: UserService, useValue: mockUserService },
         { provide: AuthService, useValue: mockAuthService },
@@ -67,51 +68,49 @@ describe('AccountEditComponent', () => {
     component.accountForm.controls['email'].setValue('');
     component.accountForm.controls['confirmEmail'].setValue('');
     component.accountForm.controls['currentPassword'].setValue('');
-    expect(component.accountForm.valid).toBeFalse();
+    expect(component.accountForm.valid).toBe(false);
   });
 
   it('should invalidate form when emails do not match', () => {
     component.accountForm.controls['email'].setValue('jan@example.com');
     component.accountForm.controls['confirmEmail'].setValue('inny@example.com');
 
-    expect(component.accountForm.hasError('mismatchEmail')).toBeTrue();
+    expect(component.accountForm.hasError('mismatchEmail')).toBe(true);
   });
 
   it('should invalidate form when passwords do not match', () => {
     component.accountForm.controls['newPassword'].setValue('noweHaslo');
     component.accountForm.controls['confirmPassword'].setValue('inneHaslo');
 
-    expect(component.accountForm.hasError('mismatchPassword')).toBeTrue();
+    expect(component.accountForm.hasError('mismatchPassword')).toBe(true);
   });
 
   it('should set submitted flag to true on updateUser', () => {
-    spyOn(component, 'updateUser').and.callThrough();
+    vi.spyOn(component, 'updateUser');
 
     component.updateUser();
-    expect(component.submitted).toBeTrue();
+    expect(component.submitted).toBe(true);
   });
 
-  it('should call userService.updateUser on valid form submission and show success alert', fakeAsync(() => {
-    mockUserService.updateUser.and.returnValue(of({}));
+  it('should call userService.updateUser on valid form submission and show success alert', () => {
+    mockUserService.updateUser.mockReturnValue(of({}));
     component.accountForm.controls['currentPassword'].setValue('currentPass');
     component.updateUser();
-    tick();
 
-    expect(mockUserService.updateUser).toHaveBeenCalledWith('123', jasmine.objectContaining({
+    expect(mockUserService.updateUser).toHaveBeenCalledWith('123', expect.objectContaining({
       firstName: userMock.firstName
     }));
     expect(mockAlertifyService.success).toHaveBeenCalledWith('Pomyślnie zapisano zmiany');
-  }));
+  });
 
-  it('should call alertify.error on updateUser error', fakeAsync(() => {
+  it('should call alertify.error on updateUser error', () => {
     const errorMessage = 'Błąd serwera';
-    mockUserService.updateUser.and.returnValue(throwError(() => errorMessage));
+    mockUserService.updateUser.mockReturnValue(throwError(() => errorMessage));
     component.accountForm.controls['currentPassword'].setValue('currentPass');
     component.updateUser();
-    tick();
 
     expect(mockAlertifyService.error).toHaveBeenCalledWith(errorMessage);
-  }));
+  });
 
   it('should not call userService.updateUser if form is invalid', () => {
     component.accountForm.controls['currentPassword'].setValue('');

@@ -11,12 +11,17 @@
       "schematics": {},
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/yerbowo",
+            "outputPath": {
+              "base": "dist/yerbowo",
+              "browser": ""
+            },
             "index": "src/index.html",
-            "main": "src/main.ts",
-            "polyfills": "src/polyfills.ts",
+            "browser": "src/main.ts",
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "src/tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
@@ -25,15 +30,10 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": [
-              "node_modules/alertifyjs/build/alertify.min.js"
-            ],
-            "aot": true,
-            "vendorChunk": true,
+            "scripts": [],
             "extractLicenses": false,
             "sourceMap": true,
-            "optimization": false,
-            "namedChunks": true
+            "optimization": false
           },
           "configurations": {
             "production": {
@@ -46,70 +46,88 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "namedChunks": false,
-              "aot": true,
               "extractLicenses": true,
-              "vendorChunk": false
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "800kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "8kB",
+                  "maximumError": "12kB"
+                }
+              ]
             }
           },
           "defaultConfiguration": ""
         },
         "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
+          "builder": "@angular/build:dev-server",
           "options": {
-            "browserTarget": "YerbowoFrontend:build"
+            "buildTarget": "YerbowoFrontend:build"
           },
           "configurations": {
             "production": {
-              "browserTarget": "YerbowoFrontend:build:production"
+              "buildTarget": "YerbowoFrontend:build:production"
             }
           }
         },
         "extract-i18n": {
-          "builder": "@angular-devkit/build-angular:extract-i18n",
+          "builder": "@angular/build:extract-i18n",
           "options": {
-            "browserTarget": "YerbowoFrontend:build"
+            "buildTarget": "YerbowoFrontend:build"
           }
         },
         "test": {
-          "builder": "@angular-devkit/build-angular:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "main": "src/test.ts",
-            "polyfills": "src/polyfills.ts",
+            "buildTarget": "YerbowoFrontend:build",
             "tsConfig": "src/tsconfig.spec.json",
-            "karmaConfig": "src/karma.conf.js",
-            "styles": [
-              "src/styles.css"
+            "runnerConfig": "vitest-base.config.mts",
+            "coverageReporters": [
+              "html",
+              "lcovonly",
+              "text-summary",
+              "cobertura"
             ],
-            "scripts": [],
-            "assets": [
-              "src/favicon.ico",
-              "src/assets"
+            "coverageExclude": [
+              "**/*.html"
+            ],
+            "coverageThresholds": {
+              "statements": 90,
+              "branches": 90,
+              "functions": 90,
+              "lines": 90
+            },
+            "reporters": [
+              "default",
+              [
+                "junit",
+                {
+                  "outputFile": "coverage/junit.xml"
+                }
+              ]
             ]
           }
-        }
-      }
-    },
-    "YerbowoFrontend-e2e": {
-      "root": "e2e/",
-      "projectType": "application",
-      "architect": {
-        "e2e": {
-          "builder": "@angular-devkit/build-angular:protractor",
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
           "options": {
-            "protractorConfig": "e2e/protractor.conf.js",
-            "devServerTarget": "YerbowoFrontend:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "YerbowoFrontend:serve:production"
-            }
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
           }
         }
       }
     }
   },
   "cli": {
-    "analytics": "9ef9d7fd-1d6e-410f-a8c2-ec989cccb3a2"
+    "analytics": "9ef9d7fd-1d6e-410f-a8c2-ec989cccb3a2",
+    "schematicCollections": [
+      "angular-eslint"
+    ]
   }
 }

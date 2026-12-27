@@ -1,46 +1,50 @@
 <div class="top-menu" role="navigation" aria-label="Kategorie produktów">
   <div class="app-container">
     <ul class="top-menu-items" (click)="clickedMenuItem($event)">
-      <li
-        *ngFor="let category of categories; let i = index"
-        class="top-menu-item"
-        [class.open]="openCategory === i"
-      >
-        <ng-container *ngIf="category.children; else singleCategory">
-          <button
-            type="button"
-            class="top-menu-category"
-            [attr.aria-expanded]="openCategory === i"
-            [attr.aria-controls]="'submenu-' + i"
-            (click)="toggleCategory(i)"
+      @for (category of categories; track category; let i = $index) {
+        <li
+          class="top-menu-item"
+          [class.open]="openCategory === i"
           >
-            {{ category.name }}
-            <i class="fa fa-angle-down top-menu-caret" aria-hidden="true"></i>
-          </button>
-          <ul class="top-menu-items-level1" [id]="'submenu-' + i">
-            <li class="top-menu-all-item">
-              <a
-                class="top-menu-items-link top-menu-all-link"
-                [routerLink]="category.link"
-                [attr.aria-label]="'Wszystkie produkty: ' + category.name"
+          @if (category.children) {
+            <button
+              type="button"
+              class="top-menu-category"
+              [attr.aria-expanded]="openCategory === i"
+              [attr.aria-controls]="'submenu-' + i"
+              (click)="toggleCategory(i)"
               >
-                Wszystkie produkty
-              </a>
-            </li>
-            <li *ngFor="let child of category.children">
-              <a class="top-menu-items-link" [routerLink]="child.link">{{ child.name }}</a>
-            </li>
-          </ul>
-        </ng-container>
-        <ng-template #singleCategory>
-          <a class="top-menu-single" [routerLink]="category.link">{{ category.name }}</a>
-        </ng-template>
-      </li>
+              {{ category.name }}
+              <i class="fa-solid fa-angle-down top-menu-caret" aria-hidden="true"></i>
+            </button>
+            <ul class="top-menu-items-level1" [id]="'submenu-' + i">
+              <li class="top-menu-all-item">
+                <a
+                  class="top-menu-items-link top-menu-all-link"
+                  [routerLink]="category.link"
+                  [attr.aria-label]="'Wszystkie produkty: ' + category.name"
+                  >
+                  Wszystkie produkty
+                </a>
+              </li>
+              @for (child of category.children; track child) {
+                <li>
+                  <a class="top-menu-items-link" [routerLink]="child.link">{{ child.name }}</a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <a class="top-menu-single" [routerLink]="category.link">{{ category.name }}</a>
+          }
+        </li>
+      }
     </ul>
   </div>
 </div>
 
-<div class="drawer-backdrop" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
+@if (menuOpen) {
+  <div class="drawer-backdrop" (click)="closeMenu()" aria-hidden="true"></div>
+}
 
 <aside
   #drawer
@@ -51,7 +55,7 @@
   role="dialog"
   aria-modal="true"
   aria-label="Menu sklepowe"
->
+  >
   <div class="mobile-drawer-header">
     <span class="mobile-drawer-title">Menu</span>
     <button
@@ -60,59 +64,62 @@
       class="drawer-close"
       (click)="closeMenu()"
       aria-label="Zamknij menu"
-    >
-      <i class="fa fa-times" aria-hidden="true"></i>
+      >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
   </div>
 
   <nav class="mobile-drawer-nav" aria-label="Menu mobilne">
     <ul class="drawer-list">
-      <li *ngFor="let category of categories; let i = index">
-        <ng-container *ngIf="category.children; else singleDrawerLink">
-          <button
-            type="button"
-            class="drawer-category"
-            [attr.aria-expanded]="openCategory === i"
-            [attr.aria-controls]="'drawer-submenu-' + i"
-            (click)="toggleCategory(i)"
-          >
-            <span>{{ category.name }}</span>
-            <i class="fa fa-angle-down drawer-caret" aria-hidden="true"></i>
-          </button>
-          <ul
-            class="drawer-sublist"
-            [id]="'drawer-submenu-' + i"
-            [class.open]="openCategory === i"
-          >
-            <li>
-              <a
-                class="top-menu-items-link drawer-all-link"
-                [routerLink]="category.link"
-                [attr.aria-label]="'Wszystkie produkty: ' + category.name"
-                (click)="closeMenu()"
+      @for (category of categories; track category; let i = $index) {
+        <li>
+          @if (category.children) {
+            <button
+              type="button"
+              class="drawer-category"
+              [attr.aria-expanded]="openCategory === i"
+              [attr.aria-controls]="'drawer-submenu-' + i"
+              (click)="toggleCategory(i)"
               >
-                Wszystkie produkty
-              </a>
-            </li>
-            <li *ngFor="let child of category.children">
-              <a class="top-menu-items-link" [routerLink]="child.link" (click)="closeMenu()">
-                {{ child.name }}
-              </a>
-            </li>
-          </ul>
-        </ng-container>
-        <ng-template #singleDrawerLink>
-          <a class="drawer-link" [routerLink]="category.link" (click)="closeMenu()">
-            {{ category.name }}
-          </a>
-        </ng-template>
-      </li>
+              <span>{{ category.name }}</span>
+              <i class="fa-solid fa-angle-down drawer-caret" aria-hidden="true"></i>
+            </button>
+            <ul
+              class="drawer-sublist"
+              [id]="'drawer-submenu-' + i"
+              [class.open]="openCategory === i"
+              >
+              <li>
+                <a
+                  class="top-menu-items-link drawer-all-link"
+                  [routerLink]="category.link"
+                  [attr.aria-label]="'Wszystkie produkty: ' + category.name"
+                  (click)="closeMenu()"
+                  >
+                  Wszystkie produkty
+                </a>
+              </li>
+              @for (child of category.children; track child) {
+                <li>
+                  <a class="top-menu-items-link" [routerLink]="child.link" (click)="closeMenu()">
+                    {{ child.name }}
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <a class="drawer-link" [routerLink]="category.link" (click)="closeMenu()">
+              {{ category.name }}
+            </a>
+          }
+        </li>
+      }
     </ul>
   </nav>
 
   <div class="mobile-drawer-footer">
     <a class="drawer-cart-link" [routerLink]="['/koszyk']" (click)="closeMenu()">
-      <i class="fa fa-shopping-basket" aria-hidden="true"></i>
+      <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
       Przejdź do koszyka
     </a>
   </div>

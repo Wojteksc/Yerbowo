@@ -1,16 +1,26 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AddressCard } from 'src/app/account/models/addressCard';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { AddressService } from 'src/app/account/services/address.service';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { Observable, map, of } from 'rxjs';
+import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
+import { AsyncPipe } from '@angular/common';
+import { AddressCardComponent } from '../address-card/address-card.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-address-list',
   templateUrl: './address-list.component.html',
   styleUrls: ['./address-list.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    AccountTabsComponent,
+    RouterLink,
+    AddressCardComponent,
+    AsyncPipe
+  ],
 })
 export class AddressListComponent implements OnInit {
   addresses$: Observable<AddressCard[]> = of([]);

@@ -4,9 +4,11 @@
   </header>
 
   <div class="grid-cards">
-    <app-account-option-card
-      [option]="option"
-      *ngFor="let option of options">
-    </app-account-option-card>
+    @for (option of options; track option) {
+      <app-account-option-card
+        [option]="option"
+        >
+      </app-account-option-card>
+    }
   </div>
 </section>

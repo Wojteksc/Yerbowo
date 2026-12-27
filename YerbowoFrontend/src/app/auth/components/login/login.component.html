@@ -36,17 +36,11 @@
 
     <h2 class="header-crossed"><span>LUB</span></h2>
 
-    <div class="subgrid-social-login">
+    <div class="subgrid-social-login" #socialLogin>
       <button type="button" (click)="signInWithFB()" class="loginBtn loginBtn--facebook">
         Zaloguj się przez Facebook
       </button>
-      <asl-google-signin-button
-        (click)="signInWithGoogle()"
-        class="google-signin"
-        type="standard"
-        size="medium"
-        theme="filled_blue"
-      ></asl-google-signin-button>
+      <div #googleSignInButton class="google-signin"></div>
     </div>
 
     <p class="auth-switch">

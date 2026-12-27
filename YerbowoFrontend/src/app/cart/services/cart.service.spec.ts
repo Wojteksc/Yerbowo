@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CartService } from './cart.service';
 import { ProductState } from '../../shared/enums/productState.enum';
 import { environment } from 'src/environments/environment';
@@ -40,8 +41,10 @@ describe('CartService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [CartService]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        CartService]
     });
     service = TestBed.inject(CartService);
     httpMock = TestBed.inject(HttpTestingController);

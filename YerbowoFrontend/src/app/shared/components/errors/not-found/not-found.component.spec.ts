@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotFoundComponent } from './not-found.component';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { By } from '@angular/platform-browser';
 
 describe('NotFoundComponent', () => {
@@ -9,8 +9,8 @@ describe('NotFoundComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ NotFoundComponent ],
-      imports: [ RouterTestingModule ]
+      imports: [RouterModule, NotFoundComponent],
+      providers: [provideRouter([])]
     })
     .compileComponents();
   });

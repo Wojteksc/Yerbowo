@@ -1,41 +1,55 @@
-import { Router } from '@angular/router';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import type { Mocked } from 'vitest';
+import { firstValueFrom, of, throwError, Observable } from 'rxjs';
 import { AddressCard } from '../models/addressCard';
 import { AuthService } from '../../auth/services/auth.service';
 import { AlertifyService } from '../../core/services/alertify.service';
 import { AddressService } from '../services/address.service';
-import { AddressListResolver } from './address-list.resolver';
+import { addressListResolver } from './address-list.resolver';
 
-describe('AddressListResolver', () => {
-  let resolver: AddressListResolver;
-  let addressService: jasmine.SpyObj<AddressService>;
-  let router: jasmine.SpyObj<Router>;
-  let alertify: jasmine.SpyObj<AlertifyService>;
+describe('addressListResolver', () => {
+  let addressService: Mocked<Pick<AddressService, 'getAddresses'>>;
+  let router: Mocked<Pick<Router, 'navigate'>>;
+  let alertify: Mocked<Pick<AlertifyService, 'error'>>;
   let authService: { decodedToken: { sub: number } };
 
+  const route = {} as ActivatedRouteSnapshot;
+  const state = {} as RouterStateSnapshot;
+
+  const runResolver = () =>
+    TestBed.runInInjectionContext(() => addressListResolver(route, state)) as Observable<AddressCard[]>;
+
   beforeEach(() => {
-    addressService = jasmine.createSpyObj('AddressService', ['getAddresses']);
-    router = jasmine.createSpyObj('Router', ['navigate']);
-    alertify = jasmine.createSpyObj('AlertifyService', ['error']);
+    addressService = { getAddresses: vi.fn() };
+    router = { navigate: vi.fn() };
+    alertify = { error: vi.fn() };
     authService = { decodedToken: { sub: 123 } };
 
-    resolver = new AddressListResolver(addressService, router, authService as AuthService, alertify);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AddressService, useValue: addressService },
+        { provide: Router, useValue: router },
+        { provide: AlertifyService, useValue: alertify },
+        { provide: AuthService, useValue: authService }
+      ]
+    });
   });
 
   it('should return addresses for the current user', async () => {
     const addresses = [{ id: 1 } as AddressCard];
-    addressService.getAddresses.and.returnValue(of(addresses));
+    addressService.getAddresses.mockReturnValue(of(addresses));
 
-    const result = await firstValueFrom(resolver.resolve());
+    const result = await firstValueFrom(runResolver());
 
     expect(result).toBe(addresses);
     expect(addressService.getAddresses).toHaveBeenCalledWith(123);
   });
 
   it('should show an error and return null when loading fails', async () => {
-    addressService.getAddresses.and.returnValue(throwError(() => 'error'));
+    addressService.getAddresses.mockReturnValue(throwError(() => 'error'));
 
-    const result = await firstValueFrom(resolver.resolve());
+    const result = await firstValueFrom(runResolver());
 
     expect(result).toBeNull();
     expect(alertify.error).toHaveBeenCalledWith('Błąd podczas pobrania danych');

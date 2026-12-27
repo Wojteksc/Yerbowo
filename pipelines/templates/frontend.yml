@@ -9,9 +9,9 @@ stages:
       vmImage: 'windows-latest'
     steps:
     - task: NodeTool@0
-      displayName: 'Use Node 20.x'
+      displayName: 'Use Node 26.x'
       inputs:
-        versionSpec: 20.x
+        versionSpec: 26.x
 
     # `npm ci` installs exactly the versions from package-lock.json and fails when
     # the lock file is out of sync with package.json. Deterministic and faster in CI
@@ -38,6 +38,14 @@ stages:
         command: custom
         workingDir: YerbowoFrontend
         customCommand: 'run test-headless'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish frontend test results'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '$(Build.SourcesDirectory)/YerbowoFrontend/coverage/junit.xml'
+        testRunTitle: 'Frontend unit tests'
 
     - task: PublishCodeCoverageResults@2
       displayName: 'Publish frontend coverage report'

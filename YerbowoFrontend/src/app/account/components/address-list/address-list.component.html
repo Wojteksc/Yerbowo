@@ -6,24 +6,28 @@
       <h1 class="page-title page-title-left">Twoje adresy</h1>
     </div>
     <a class="btn-submit address-add-button" [routerLink]="['/moje-konto/adresy/dodaj']">
-      <i class="fa fa-plus" aria-hidden="true"></i>
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
       Utwórz nowy adres
     </a>
   </header>
 
-  <ng-container *ngIf="addresses$ | async as addresses">
-    <div class="empty-state address-info-empty" *ngIf="addresses.length === 0">
-      <i class="fa fa-map-marker empty-state-icon" aria-hidden="true"></i>
-      <h2>Brak adresów</h2>
-      <p>Dodaj pierwszy adres dostawy, aby przyspieszyć składanie zamówień.</p>
-    </div>
-
-    <div *ngIf="addresses.length > 0" class="grid-addresses">
-      <app-address-card
-        *ngFor="let address of addresses"
-        [address]="address"
-        (onDeleteAddress)="removeAddress(address.id)">
-      </app-address-card>
-    </div>
-  </ng-container>
+  @if (addresses$ | async; as addresses) {
+    @if (addresses.length === 0) {
+      <div class="empty-state address-info-empty">
+        <i class="fa-solid fa-location-dot empty-state-icon" aria-hidden="true"></i>
+        <h2>Brak adresów</h2>
+        <p>Dodaj pierwszy adres dostawy, aby przyspieszyć składanie zamówień.</p>
+      </div>
+    }
+    @if (addresses.length > 0) {
+      <div class="grid-addresses">
+        @for (address of addresses; track address) {
+          <app-address-card
+            [address]="address"
+            (onDeleteAddress)="removeAddress(address.id)">
+          </app-address-card>
+        }
+      </div>
+    }
+  }
 </section>

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { ProductCardComponent } from './product-card.component';
@@ -7,29 +7,30 @@ import { CartService } from 'src/app/cart/services/cart.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 import { DataService } from 'src/app/core/services/data.service';
 import { ProductState } from 'src/app/shared/enums/productState.enum';
+import type { Mock, Mocked } from 'vitest';
 
 describe('ProductCardComponent', () => {
   let component: ProductCardComponent;
   let fixture: ComponentFixture<ProductCardComponent>;
 
-  let cartServiceSpy: jasmine.SpyObj<CartService>;
-  let alertifySpy: jasmine.SpyObj<AlertifyService>;
-  let dataServiceSpy: { cartTotal$: Observable<number>; changeTotalCartProducts: jasmine.Spy };
+  let cartServiceSpy: Mocked<Pick<CartService, 'add'>>;
+  let alertifySpy: Mocked<Pick<AlertifyService, 'success' | 'error'>>;
+  let dataServiceSpy: { cartTotal$: Observable<number>; changeTotalCartProducts: Mock };
   let cartTotalSubject: BehaviorSubject<number>;
 
   beforeEach(async () => {
-    cartServiceSpy = jasmine.createSpyObj('CartService', ['add']);
-    alertifySpy = jasmine.createSpyObj('AlertifyService', ['success', 'error']);
+    cartServiceSpy = { add: vi.fn() };
+    alertifySpy = { success: vi.fn(), error: vi.fn() };
     cartTotalSubject = new BehaviorSubject<number>(10);
     dataServiceSpy = {
       cartTotal$: cartTotalSubject.asObservable(),
-      changeTotalCartProducts: jasmine.createSpy('changeTotalCartProducts')
+      changeTotalCartProducts: vi.fn()
     };
 
     await TestBed.configureTestingModule({
-      declarations: [ProductCardComponent],
-      imports: [RouterTestingModule, ReactiveFormsModule],
+      imports: [RouterModule, ReactiveFormsModule, ProductCardComponent],
       providers: [
+        provideRouter([]),
         { provide: CartService, useValue: cartServiceSpy },
         { provide: AlertifyService, useValue: alertifySpy },
         { provide: DataService, useValue: dataServiceSpy }
@@ -52,7 +53,7 @@ describe('ProductCardComponent', () => {
       createdAt: new Date()
     };
 
-    cartServiceSpy.add.and.returnValue(of({ items: [], totalItems: 5, sum: 0 }));
+    cartServiceSpy.add.mockReturnValue(of({ items: [], totalItems: 5, sum: 0 }));
 
     fixture.detectChanges();
   });
@@ -92,10 +93,18 @@ describe('ProductCardComponent', () => {
   });
 
   it('should show error alert when adding to cart fails', () => {
-    cartServiceSpy.add.and.returnValue(throwError(() => 'Błąd koszyka'));
+    cartServiceSpy.add.mockReturnValue(throwError(() => 'Błąd koszyka'));
 
     component.add();
 
     expect(alertifySpy.error).toHaveBeenCalledWith('Błąd koszyka');
+  });
+
+  it('should not add product when cart form is invalid', () => {
+    component.cartForm.controls['id'].setValue(null);
+
+    component.add();
+
+    expect(cartServiceSpy.add).not.toHaveBeenCalled();
   });
 });

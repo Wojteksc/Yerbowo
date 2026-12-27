@@ -1,15 +1,21 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { HomeProducts } from 'src/app/shared/models/homeProducts';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { HomeService } from 'src/app/home/services/home.service';
 
+import { ProductCardComponent } from '../product-card/product-card.component';
+
 type ProductTab = 'bestsellers' | 'news' | 'promotions';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-product-tabs',
   templateUrl: './product-tabs.component.html',
   styleUrls: ['./product-tabs.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    ProductCardComponent
+  ],
 })
 export class ProductTabsComponent implements OnInit {
   bestsellers: ProductCard[] = [];

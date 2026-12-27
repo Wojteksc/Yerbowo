@@ -1,0 +1,68 @@
+<nav aria-label="Paginacja">
+  <ul class="pagination">
+    @if (boundaryLinks) {
+      <li class="page-item" [class.disabled]="currentPage() <= 1">
+        <a
+          class="page-link"
+          href="#"
+          aria-label="Pierwsza strona"
+          [attr.aria-disabled]="currentPage() <= 1"
+          (click)="selectPage(1, $event)"
+        >
+          {{ firstText }}
+        </a>
+      </li>
+    }
+
+    <li class="page-item" [class.disabled]="currentPage() <= 1">
+      <a
+        class="page-link"
+        href="#"
+        aria-label="Poprzednia strona"
+        [attr.aria-disabled]="currentPage() <= 1"
+        (click)="selectPage(currentPage() - 1, $event)"
+      >
+        {{ previousText }}
+      </a>
+    </li>
+
+    @for (page of pages; track page) {
+      <li class="page-item" [class.active]="page === currentPage()">
+        <a
+          class="page-link"
+          href="#"
+          [attr.aria-current]="page === currentPage() ? 'page' : null"
+          (click)="selectPage(page, $event)"
+        >
+          {{ page }}
+        </a>
+      </li>
+    }
+
+    <li class="page-item" [class.disabled]="currentPage() >= totalPages">
+      <a
+        class="page-link"
+        href="#"
+        aria-label="Następna strona"
+        [attr.aria-disabled]="currentPage() >= totalPages"
+        (click)="selectPage(currentPage() + 1, $event)"
+      >
+        {{ nextText }}
+      </a>
+    </li>
+
+    @if (boundaryLinks) {
+      <li class="page-item" [class.disabled]="currentPage() >= totalPages">
+        <a
+          class="page-link"
+          href="#"
+          aria-label="Ostatnia strona"
+          [attr.aria-disabled]="currentPage() >= totalPages"
+          (click)="selectPage(totalPages, $event)"
+        >
+          {{ lastText }}
+        </a>
+      </li>
+    }
+  </ul>
+</nav>

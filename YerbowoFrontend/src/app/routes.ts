@@ -1,39 +1,33 @@
 import { Routes } from '@angular/router';
-import { AuthGuard } from './auth/guards/auth.guard';
+import { authGuard } from './auth/guards/auth.guard';
 import { NotFoundComponent } from './shared/components/errors/not-found/not-found.component';
 
 export const appRoutes: Routes = [
-    {
-        path: '',
-        pathMatch: 'full',
-        loadChildren: () =>
-        import('./home/home.module').then(m => m.HomeModule)
-    },
-    {
-        path: 'auth',
-        loadChildren: () =>
-        import('./auth/auth.module').then(m => m.AuthModule)
-    },
-    {
-        path: 'sklep',
-        loadChildren: () =>
-        import('./products/products.module').then(m => m.ProductsModule)
-    },
-    {
-        path: 'koszyk',
-        loadChildren: () =>
-        import('./cart/cart.module').then(m => m.CartModule)
-    },
-    {
-        path: 'newsletter',
-        loadChildren: () =>
-        import('./newsletter/newsletter.module').then(m => m.NewsletterModule)
-    },
-    {
-        path: 'moje-konto',
-        canActivate: [AuthGuard],
-        loadChildren: () =>
-        import('./account/account.module').then(m => m.AccountModule),
-    },
-    { path: '**', component: NotFoundComponent },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadChildren: () => import('./home/home.routes').then(m => m.homeRoutes)
+  },
+  {
+    path: 'auth',
+    loadChildren: () => import('./auth/auth.routes').then(m => m.authRoutes)
+  },
+  {
+    path: 'sklep',
+    loadChildren: () => import('./products/products.routes').then(m => m.productsRoutes)
+  },
+  {
+    path: 'koszyk',
+    loadChildren: () => import('./cart/cart.routes').then(m => m.cartRoutes)
+  },
+  {
+    path: 'newsletter',
+    loadChildren: () => import('./newsletter/newsletter.routes').then(m => m.newsletterRoutes)
+  },
+  {
+    path: 'moje-konto',
+    canActivate: [authGuard],
+    loadChildren: () => import('./account/account.routes').then(m => m.accountRoutes),
+  },
+  { path: '**', component: NotFoundComponent },
 ];

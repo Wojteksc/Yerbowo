@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { DataService } from './data.service';
 
 describe('DataService', () => {
@@ -13,31 +14,21 @@ describe('DataService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should initialize with "puste"', (done) => {
-    service.cartTotal$.subscribe(value => {
-      expect(value).toBe('puste');
-      done();
-    });
+  it('should initialize with "puste"', async () => {
+    await expect(firstValueFrom(service.cartTotal$)).resolves.toBe('puste');
   });
 
-  it('should emit "puste" when total is 0', (done) => {
-    service.cartTotal$.subscribe(value => {
-      if (value === 'puste') {
-        done();
-      }
-    });
-
+  it('should emit "puste" when total is 0', async () => {
     service.changeTotalCartProducts(0);
+
+    await expect(firstValueFrom(service.cartTotal$)).resolves.toBe('puste');
   });
 
-  it('should emit number when total is greater than 0', (done) => {
+  it('should emit number when total is greater than 0', async () => {
     const testValue = 5;
-    service.cartTotal$.subscribe(value => {
-      if (value === testValue) {
-        done();
-      }
-    });
 
     service.changeTotalCartProducts(testValue);
+
+    await expect(firstValueFrom(service.cartTotal$)).resolves.toBe(testValue);
   });
 });

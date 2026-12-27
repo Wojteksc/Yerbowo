@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { SearchComponent } from './search.component';
 import { DataService } from 'src/app/core/services/data.service';
 import { MenuStateService } from 'src/app/shared/services/menu-state.service';
@@ -20,9 +20,9 @@ describe('SearchComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      declarations: [ SearchComponent ],
-      imports: [ RouterTestingModule ],
+      imports: [RouterModule, SearchComponent],
       providers: [
+        provideRouter([]),
         { provide: DataService, useValue: dataServiceMock }
       ]
     }).compileComponents();
@@ -64,27 +64,27 @@ describe('SearchComponent', () => {
   });
 
   it('should unsubscribe on destroy', () => {
-    spyOn(component['subscription']!, 'unsubscribe').and.callThrough();
+    vi.spyOn(component['subscription']!, 'unsubscribe');
     component.ngOnDestroy();
     expect(component['subscription']!.unsubscribe).toHaveBeenCalled();
   });
 
   it('should toggle mobile menu through MenuStateService', () => {
     const menuState = TestBed.inject(MenuStateService);
-    expect(component.menuOpen).toBeFalse();
+    expect(component.menuOpen).toBe(false);
 
     component.toggleMenu();
 
-    expect(menuState.isOpen).toBeTrue();
-    expect(component.menuOpen).toBeTrue();
+    expect(menuState.isOpen).toBe(true);
+    expect(component.menuOpen).toBe(true);
     fixture.detectChanges();
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('#nav-hamburger');
     expect(button.getAttribute('aria-expanded')).toBe('true');
 
     component.toggleMenu();
 
-    expect(menuState.isOpen).toBeFalse();
-    expect(component.menuOpen).toBeFalse();
+    expect(menuState.isOpen).toBe(false);
+    expect(component.menuOpen).toBe(false);
   });
 
   it('should prevent default on search submit', () => {
@@ -92,6 +92,6 @@ describe('SearchComponent', () => {
 
     component.onSearch(event);
 
-    expect(event.defaultPrevented).toBeTrue();
+    expect(event.defaultPrevented).toBe(true);
   });
 });

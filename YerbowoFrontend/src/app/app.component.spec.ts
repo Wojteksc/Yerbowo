@@ -1,30 +1,22 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { NavComponent } from './shared/components/nav/nav.component';
+import { SearchComponent } from './shared/components/search/search.component';
+import { MenuComponent } from './shared/components/menu/menu.component';
+import { FooterComponent } from './shared/components/footer/footer.component';
 
-@Component({
-  selector: 'app-nav',
-  template: ''
-})
+@Component({ selector: 'app-nav', template: '' })
 class NavStubComponent {}
 
-@Component({
-  selector: 'app-search',
-  template: ''
-})
+@Component({ selector: 'app-search', template: '' })
 class SearchStubComponent {}
 
-@Component({
-  selector: 'app-menu',
-  template: ''
-})
+@Component({ selector: 'app-menu', template: '' })
 class MenuStubComponent {}
 
-@Component({
-  selector: 'app-footer',
-  template: ''
-})
+@Component({ selector: 'app-footer', template: '' })
 class FooterStubComponent {}
 
 describe('AppComponent', () => {
@@ -33,15 +25,14 @@ describe('AppComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        AppComponent,
-        NavStubComponent,
-        SearchStubComponent,
-        MenuStubComponent,
-        FooterStubComponent
-      ],
-      imports: [RouterTestingModule]
-    }).compileComponents();
+      imports: [AppComponent],
+      providers: [provideRouter([])]
+    })
+      .overrideComponent(AppComponent, {
+        remove: { imports: [NavComponent, SearchComponent, MenuComponent, FooterComponent] },
+        add: { imports: [NavStubComponent, SearchStubComponent, MenuStubComponent, FooterStubComponent] }
+      })
+      .compileComponents();
   });
 
   beforeEach(() => {

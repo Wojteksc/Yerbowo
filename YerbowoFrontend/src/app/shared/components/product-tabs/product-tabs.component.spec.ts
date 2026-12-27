@@ -1,10 +1,11 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProductTabsComponent } from './product-tabs.component';
 import { HomeService } from 'src/app/home/services/home.service';
 import { of, throwError } from 'rxjs';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { ProductState } from 'src/app/shared/enums/productState.enum';
 import { Component, Input } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
 @Component({
   selector: 'app-product-card',
@@ -35,8 +36,9 @@ describe('ProductTabsComponent', () => {
   ];
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     homeServiceMock = {
-      getProducts: jasmine.createSpy('getProducts').and.returnValue(of({
+      getProducts: vi.fn().mockReturnValue(of({
         bestsellers: fakeProducts,
         news: fakeProducts,
         recommended: fakeProducts,
@@ -45,11 +47,16 @@ describe('ProductTabsComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      declarations: [ProductTabsComponent, MockProductCardComponent],
+      imports: [ProductTabsComponent, MockProductCardComponent],
       providers: [
+        provideRouter([]),
         { provide: HomeService, useValue: homeServiceMock }
       ]
     }).compileComponents();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   beforeEach(() => {
@@ -71,7 +78,7 @@ describe('ProductTabsComponent', () => {
   });
 
   it('should handle error on getProducts', () => {
-    homeServiceMock.getProducts.and.returnValue(throwError(() => new Error('Error')));
+    homeServiceMock.getProducts.mockReturnValue(throwError(() => new Error('Error')));
     component.loadProducts();
     expect(component.bestsellers.length).toBe(0);
     expect(component.news.length).toBe(0);
@@ -80,7 +87,7 @@ describe('ProductTabsComponent', () => {
   });
 
   it('should default missing product arrays to empty', () => {
-    homeServiceMock.getProducts.and.returnValue(of({}));
+    homeServiceMock.getProducts.mockReturnValue(of({}));
 
     component.loadProducts();
 
@@ -98,7 +105,7 @@ describe('ProductTabsComponent', () => {
     expect(component.activeTab).toBe('promotions');
   });
 
-  it('should handle keyboard navigation between tabs', fakeAsync(() => {
+  it('should handle keyboard navigation between tabs', async () => {
     const root = fixture.nativeElement as HTMLElement;
     const dispatchKeydown = (key: string, index: number, shiftKey = false) => {
       const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true });
@@ -107,42 +114,42 @@ describe('ProductTabsComponent', () => {
     };
 
     let event = dispatchKeydown('ArrowRight', 0);
-    expect(event.defaultPrevented).toBeTrue();
+    expect(event.defaultPrevented).toBe(true);
     expect(component.activeTab).toBe('news');
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
     expect(document.activeElement).toBe(root.querySelector('#tab-news'));
 
     event = dispatchKeydown('ArrowRight', 2);
-    expect(event.defaultPrevented).toBeTrue();
+    expect(event.defaultPrevented).toBe(true);
     expect(component.activeTab).toBe('bestsellers');
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
     expect(document.activeElement).toBe(root.querySelector('#tab-bestsellers'));
 
     event = dispatchKeydown('ArrowLeft', 0);
-    expect(event.defaultPrevented).toBeTrue();
+    expect(event.defaultPrevented).toBe(true);
     expect(component.activeTab).toBe('promotions');
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
     expect(document.activeElement).toBe(root.querySelector('#tab-promotions'));
 
     event = dispatchKeydown('Home', 2);
-    expect(event.defaultPrevented).toBeTrue();
+    expect(event.defaultPrevented).toBe(true);
     expect(component.activeTab).toBe('bestsellers');
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
     expect(document.activeElement).toBe(root.querySelector('#tab-bestsellers'));
 
     event = dispatchKeydown('End', 0);
-    expect(event.defaultPrevented).toBeTrue();
+    expect(event.defaultPrevented).toBe(true);
     expect(component.activeTab).toBe('promotions');
-    tick();
+    await vi.advanceTimersByTimeAsync(1);
     expect(document.activeElement).toBe(root.querySelector('#tab-promotions'));
 
     const ignored = dispatchKeydown('Enter', 0);
-    expect(ignored.defaultPrevented).toBeFalse();
+    expect(ignored.defaultPrevented).toBe(false);
     expect(component.activeTab).toBe('promotions');
-  }));
+  });
 
   it('should switch tabs on click and show empty state when there are no products', () => {
-    homeServiceMock.getProducts.and.returnValue(of({}));
+    homeServiceMock.getProducts.mockReturnValue(of({}));
     component.loadProducts();
     fixture.detectChanges();
 

@@ -1,14 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OrderHistoryTableComponent } from './order-history-table.component';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, provideRouter, RouterModule } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { By } from '@angular/platform-browser';
-import { RouterTestingModule } from '@angular/router/testing';
 import { Component } from '@angular/core';
 import { AuthService } from 'src/app/auth/services/auth.service';
 import { AccountTabsComponent } from '../account-tabs/account-tabs.component';
 
-@Component({ template: '' })
+@Component({
+  template: '',
+  imports: [RouterModule]
+})
 class DummyComponent {}
 
 describe('OrderHistoryTableComponent', () => {
@@ -39,17 +40,13 @@ describe('OrderHistoryTableComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        OrderHistoryTableComponent,
+      imports: [RouterModule, OrderHistoryTableComponent,
         AccountTabsComponent,
-        DummyComponent
-      ],
-      imports: [
-        RouterTestingModule.withRoutes([
-          { path: 'moje-konto/zamowienia/:id', component: DummyComponent }
-        ])
-      ],
+        DummyComponent],
       providers: [
+        provideRouter([
+          { path: 'moje-konto/zamowienia/:id', component: DummyComponent }
+        ]),
         { provide: AuthService, useValue: { decodedToken: null } },
         {
           provide: ActivatedRoute,
@@ -114,7 +111,6 @@ describe('OrderHistoryTableComponent', () => {
 
   it('should render total order values', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const valueElements = compiled.querySelectorAll('.grid-item-value');
     const rows = compiled.querySelectorAll('.ignore-subgrid');
 
     const firstValue = rows[0].querySelector('.grid-item-value')!.textContent!;

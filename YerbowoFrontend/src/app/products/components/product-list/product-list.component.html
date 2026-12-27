@@ -3,41 +3,48 @@
     <nav class="breadcrumbs" aria-label="Ścieżka nawigacji">
       <a [routerLink]="['/']">Strona główna</a>
       <span aria-hidden="true">/</span>
-      <ng-container *ngIf="subcategory; else categoryCrumb">
+      @if (subcategory) {
         <a [routerLink]="['/sklep', category]">{{ categoryLabel }}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ subcategoryLabel }}</span>
-      </ng-container>
-      <ng-template #categoryCrumb>
+      } @else {
         <span aria-current="page">{{ categoryLabel }}</span>
-      </ng-template>
+      }
     </nav>
     <h1 class="page-title">{{ pageTitle }}</h1>
   </header>
 
-  <div *ngIf="hasProducts" class="wrapper-products">
-    <app-product-card *ngFor="let product of products" [product]="product"></app-product-card>
-  </div>
+  @if (hasProducts) {
+    <div class="wrapper-products">
+      @for (product of products; track product) {
+        <app-product-card [product]="product"></app-product-card>
+      }
+    </div>
+  }
 
-  <div class="empty-state" *ngIf="!hasProducts">
-    <i class="fa fa-leaf empty-state-icon" aria-hidden="true"></i>
-    <h2>Brak produktów</h2>
-    <p>Nie znaleźliśmy produktów w tej kategorii. Sprawdź inne kategorie lub wróć na stronę główną.</p>
-    <a class="btn-submit" [routerLink]="['/']">Wróć do strony głównej</a>
-  </div>
+  @if (!hasProducts) {
+    <div class="empty-state">
+      <i class="fa-solid fa-leaf empty-state-icon" aria-hidden="true"></i>
+      <h2>Brak produktów</h2>
+      <p>Nie znaleźliśmy produktów w tej kategorii. Sprawdź inne kategorie lub wróć na stronę główną.</p>
+      <a class="btn-submit" [routerLink]="['/']">Wróć do strony głównej</a>
+    </div>
+  }
 
-  <div class="pagination-wrapper" *ngIf="pagination.totalItems > pagination.itemsPerPage">
-    <pagination
-      [boundaryLinks]="true"
-      [totalItems]="pagination.totalItems"
-      [itemsPerPage]="pagination.itemsPerPage"
-      [(ngModel)]="pagination.currentPage"
-      (pageChanged)="pageChanged($event)"
-      previousText="&lsaquo;"
-      nextText="&rsaquo;"
-      firstText="&laquo;"
-      lastText="&raquo;"
-    >
-    </pagination>
-  </div>
+  @if (pagination.totalItems > pagination.itemsPerPage) {
+    <div class="pagination-wrapper">
+      <app-pagination
+        [boundaryLinks]="true"
+        [maxSize]="5"
+        [totalItems]="pagination.totalItems"
+        [itemsPerPage]="pagination.itemsPerPage"
+        [(currentPage)]="pagination.currentPage"
+        (pageChanged)="pageChanged($event)"
+        previousText="&lsaquo;"
+        nextText="&rsaquo;"
+        firstText="&laquo;"
+        lastText="&raquo;"
+      ></app-pagination>
+    </div>
+  }
 </div>

@@ -1,15 +1,24 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { ProductService } from 'src/app/products/services/product.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Pagination, PaginatedResult } from 'src/app/shared/models/pagination';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 
+import { ProductCardComponent } from '../../../shared/components/product-card/product-card.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-product-list',
   templateUrl: './product-list.component.html',
   styleUrls: ['./product-list.component.css'],
   encapsulation: ViewEncapsulation.None,
+  imports: [
+    RouterLink,
+    ProductCardComponent,
+    PaginationComponent
+  ],
 })
 export class ProductListComponent implements OnInit {
   products: ProductCard[] = [];
