@@ -19,7 +19,8 @@ export class ProductService {
     pageNumber?: number,
     pageSize?: number,
     category?: string,
-    subcategory?: string
+    subcategory?: string,
+    search?: string
   ): Observable<PaginatedResult<ProductCard[]>> {
     const paginatedResult: PaginatedResult<ProductCard[]> = new PaginatedResult<ProductCard[]>();
     let params = new HttpParams();
@@ -37,13 +38,23 @@ export class ProductService {
       params = params.set('subcategory', subcategory);
     }
 
+    if (search) {
+      params = params.set('search', search);
+    }
+
     return this.http.get<ProductCard[]>(this.baseUrl, { observe: 'response', params })
       .pipe(
         map((response: HttpResponse<ProductCard[]>) => {
           paginatedResult.result = response.body ?? [];
           const paginationHeader = response.headers.get('Pagination');
           if (paginationHeader) {
-            paginatedResult.pagination = JSON.parse(paginationHeader);
+            const pagination = JSON.parse(paginationHeader);
+            paginatedResult.pagination = {
+              currentPage: pagination.currentPage ?? pagination.CurrentPage,
+              itemsPerPage: pagination.itemsPerPage ?? pagination.ItemsPerPage,
+              totalItems: pagination.totalItems ?? pagination.TotalItems,
+              totalPages: pagination.totalPages ?? pagination.TotalPages
+            };
           }
           return paginatedResult;
         })

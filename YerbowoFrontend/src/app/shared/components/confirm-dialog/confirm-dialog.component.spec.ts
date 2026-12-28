@@ -1,6 +1,20 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { ConfirmDialogService } from 'src/app/core/services/confirm-dialog.service';
+
+it('should use the dialog service provided by its host injector', async () => {
+  await TestBed.configureTestingModule({ imports: [ConfirmDialogComponent] })
+    .overrideComponent(ConfirmDialogComponent, { add: { providers: [ConfirmDialogService] } })
+    .compileComponents();
+  const fixture = TestBed.createComponent(ConfirmDialogComponent);
+  const local = fixture.debugElement.injector.get(ConfirmDialogService);
+  local.open('Local message', 'Title', vi.fn());
+  fixture.detectChanges();
+
+  expect(fixture.nativeElement.textContent).toContain('Local message');
+  expect(TestBed.inject(ConfirmDialogService).state()).toBeNull();
+});
 
 describe('ConfirmDialogComponent', () => {
   let component: ConfirmDialogComponent;
@@ -36,10 +50,54 @@ describe('ConfirmDialogComponent', () => {
     expect(service.state()).toBeNull();
   });
 
+  it('should preserve the original focus target when focus escapes during an update', () => {
+    const trigger = document.createElement('button');
+    trigger.setAttribute('data-test-trigger', '');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    const confirm = vi.fn();
+    service.open('First message', 'Title', confirm);
+    fixture.detectChanges();
+    getButtons()[0].blur();
+    service.open('Updated message', 'Title', confirm);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(getButtons()[0]);
+    getButtons()[1].click();
+    fixture.detectChanges();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('should wait for a detached view to render before focusing the dialog', () => {
+    const view = fixture.debugElement.injector.get(ChangeDetectorRef);
+    view.detach();
+    service.open('Message', 'Title', vi.fn());
+    TestBed.tick();
+    expect(getButtons()).toHaveLength(0);
+    view.reattach();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(getButtons()[0]);
+  });
+
   it('should do nothing on Escape when closed', () => {
     vi.spyOn(service, 'cancel');
     component.onEscape();
     expect(service.cancel).not.toHaveBeenCalled();
+  });
+
+  it('should only dismiss on cancel or a click outside the dialog', () => {
+    const confirm = vi.fn();
+    service.open('Message', 'Title', confirm);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirm-dialog').click();
+    expect(service.state()).not.toBeNull();
+    getButtons()[0].click();
+    expect(service.state()).toBeNull();
+    service.open('Message', 'Title', confirm);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirm-backdrop').click();
+    expect(service.state()).toBeNull();
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it('should focus the cancel button on open and restore focus on close', () => {

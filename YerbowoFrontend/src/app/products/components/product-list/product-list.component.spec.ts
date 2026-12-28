@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { PaginationComponent } from 'src/app/shared/components/pagination/pagination.component';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
-import { Params, ActivatedRoute, provideRouter, RouterModule } from '@angular/router';
+import { Params, ActivatedRoute, convertToParamMap, provideRouter, RouterModule } from '@angular/router';
 import { ProductListComponent } from './product-list.component';
 import { ProductService } from 'src/app/products/services/product.service';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
@@ -180,9 +180,12 @@ describe('ProductListComponent', () => {
   });
 
   it('should fall back to empty labels when route params are missing', () => {
+    Object.assign(activatedRouteMock.snapshot, { queryParamMap: convertToParamMap({}) });
     routeParams.next({});
+    component.ngOnInit();
     fixture.detectChanges();
 
+    expect(component.search).toBe('');
     expect(component.category).toBe('');
     expect(component.subcategory).toBe('');
     expect(component.categoryLabel).toBe('');

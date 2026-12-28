@@ -90,6 +90,82 @@ public class ProductsControllerTest(IntegrationTestFixture fixture) : ApiTestBas
         error.Code.Should().Be("product_not_found");
     }
 
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(-1, 20)]
+    [InlineData(1, 0)]
+    [InlineData(1, -1)]
+    [InlineData(1, 101)]
+    [InlineData(int.MaxValue, 20)]
+    public async Task Search_Should_RejectInvalidPagination(int pageNumber, int pageSize)
+    {
+        var response = await Client.GetAsync($"api/products?search=Paging&pageNumber={pageNumber}&pageSize={pageSize}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task BrowseAsync_Should_RespectCancellationBeforeQueryingProducts()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IProductRepository>();
+        var cancelled = new System.Threading.CancellationToken(canceled: true);
+
+        var browse = () => repository.BrowseAsync(1, 10, null, null, "Paging", cancelled);
+
+        await browse.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task Search_Should_ExcludeRemovedProductsFromResultsAndTotal()
+    {
+        var product = await Client.GetAsync<ProductDetailsDto>("api/products/product-paging-3");
+        var deleted = await Client.DeleteAsync($"api/products/{product.Id}");
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var response = await AnonymousClient.GetAsync("api/products?search=Paging&pageSize=100");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var products = await response.ReadAsAsync<List<ProductCardDto>>();
+        products.Select(p => p.Name).Should().BeEquivalentTo("Product Paging 1", "Product Paging 2");
+        GetPagination(response).TotalCount.Should().Be(2);
+
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IProductRepository>();
+        (await repository.GetAsync("product-paging-3")).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("%20pAGING%202%20")]
+    [InlineData("paging-002")]
+    public async Task Search_Should_MatchNameOrCodeBeforePaging(string term)
+    {
+        var response = await Client.GetAsync($"api/products?search={term}&pageSize=1");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var products = await response.ReadAsAsync<List<ProductCardDto>>();
+        products.Should().ContainSingle().Which.Name.Should().Be("Product Paging 2");
+        GetPagination(response).TotalCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Search_Should_ReturnEmptyPageForLiteralWildcard()
+    {
+        var response = await Client.GetAsync("api/products?search=%25");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.ReadAsAsync<List<ProductCardDto>>()).Should().BeEmpty();
+        GetPagination(response).TotalCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Search_Should_RejectBlankTermWithoutCategory()
+    {
+        var response = await Client.GetAsync("api/products?search=%20%20");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task GetProductsWithoutCategory_Should_ReturnBadRequest()
     {

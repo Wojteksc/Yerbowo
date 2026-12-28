@@ -12,6 +12,20 @@ public class GetPagedProductsHandlerTest
     }
 
     [Fact]
+    public async Task Given_SearchWithoutCategory_Then_ForwardsTrimmedTerm()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _productRepositoryMock
+            .Setup(x => x.BrowseAsync(1, 20, null, null, "Amanda", cancellation.Token))
+            .ReturnsAsync(PagedList<Product>.Create(new List<Product>(), 0, 1, 20));
+
+        var result = await _handler.Handle(new PageProductQuery { Search = " Amanda " }, cancellation.Token);
+
+        result.Products.Should().BeEmpty();
+        _productRepositoryMock.Verify(x => x.BrowseAsync(1, 20, null, null, "Amanda", cancellation.Token), Times.Once);
+    }
+
+    [Fact]
     public async Task Given_ValidQuery_When_ProductsExist_Then_ReturnsPagedProducts()
     {
         var category = "test-category";
@@ -130,7 +144,7 @@ public class GetPagedProductsHandlerTest
         var pagedList = PagedList<Product>.Create(products, products.Count, pageNumber, pageSize);
 
         _productRepositoryMock
-            .Setup(x => x.BrowseAsync(pageNumber, pageSize, category, null))
+            .Setup(x => x.BrowseAsync(pageNumber, pageSize, category, null, null, CancellationToken.None))
             .ReturnsAsync(pagedList);
 
         var request = new PageProductQuery { PageNumber = pageNumber, PageSize = pageSize, Category = category };
@@ -141,15 +155,15 @@ public class GetPagedProductsHandlerTest
         result.Products.Should().HaveCount(2);
 
         _productRepositoryMock.Verify(
-            x => x.BrowseAsync(pageNumber, pageSize, category, null),
+            x => x.BrowseAsync(pageNumber, pageSize, category, null, null, CancellationToken.None),
             Times.Once);
     }
 
     private void SetupBrowseAsync(string category, string subcategory, PagedList<Product> pagedList, int pageNumber, int pageSize) =>
         _productRepositoryMock
-            .Setup(x => x.BrowseAsync(pageNumber, pageSize, category, subcategory))
+            .Setup(x => x.BrowseAsync(pageNumber, pageSize, category, subcategory, null, CancellationToken.None))
             .ReturnsAsync(pagedList);
 
     private void VerifyBrowseAsyncCalled(string category, string subcategory, int pageNumber, int pageSize) =>
-        _productRepositoryMock.Verify(x => x.BrowseAsync(pageNumber, pageSize, category, subcategory), Times.Once);
+        _productRepositoryMock.Verify(x => x.BrowseAsync(pageNumber, pageSize, category, subcategory, null, CancellationToken.None), Times.Once);
 }

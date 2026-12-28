@@ -10,7 +10,8 @@ public interface IProductRepository : IDbEntityRepository<Product>
 
     Task<bool> ExistsAsync(string slug);
 
-    Task<PagedList<Product>> BrowseAsync(int pageNumber, int pageSize, string category, string? subcategory);
+    Task<PagedList<Product>> BrowseAsync(
+        int pageNumber, int pageSize, string? category, string? subcategory, string? search, CancellationToken cancellationToken);
 
     Task<IEnumerable<Product>> BrowseRandomAsync(int quantity);
 

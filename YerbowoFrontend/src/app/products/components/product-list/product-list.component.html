@@ -3,7 +3,9 @@
     <nav class="breadcrumbs" aria-label="Ścieżka nawigacji">
       <a [routerLink]="['/']">Strona główna</a>
       <span aria-hidden="true">/</span>
-      @if (subcategory) {
+      @if (search) {
+        <span aria-current="page">Wyniki wyszukiwania</span>
+      } @else if (subcategory) {
         <a [routerLink]="['/sklep', category]">{{ categoryLabel }}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ subcategoryLabel }}</span>
@@ -26,7 +28,11 @@
     <div class="empty-state">
       <i class="fa-solid fa-leaf empty-state-icon" aria-hidden="true"></i>
       <h2>Brak produktów</h2>
-      <p>Nie znaleźliśmy produktów w tej kategorii. Sprawdź inne kategorie lub wróć na stronę główną.</p>
+      @if (search) {
+        <p>Nie znaleźliśmy pasujących produktów. Sprawdź pisownię lub wpisz krótszą frazę.</p>
+      } @else {
+        <p>Nie znaleźliśmy produktów w tej kategorii. Sprawdź inne kategorie lub wróć na stronę główną.</p>
+      }
       <a class="btn-submit" [routerLink]="['/']">Wróć do strony głównej</a>
     </div>
   }

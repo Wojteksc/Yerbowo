@@ -1,5 +1,7 @@
 ﻿namespace Yerbowo.Api.Controllers;
 
+using System.Threading;
+
 [ApiController]
 [Route("api/[controller]")]
 public class ProductsController(IRequestDispatcher dispatcher) : ApiControllerBase
@@ -13,9 +15,10 @@ public class ProductsController(IRequestDispatcher dispatcher) : ApiControllerBa
     }
 
     [HttpGet]
-    public async Task<ActionResult<PagedProductCardDto>> GetProducts([FromQuery]PageProductQuery query)
+    public async Task<ActionResult<PagedProductCardDto>> GetProducts(
+        [FromQuery] PageProductQuery query, CancellationToken cancellationToken)
     {
-        var product = await dispatcher.ExecuteQuery(query);
+        var product = await dispatcher.ExecuteQuery(query, cancellationToken);
 
         Response.AddPagination(product.PageNumber, product.PageSize, product.TotalCount, product.TotalPages);
 

@@ -2,6 +2,10 @@ trigger:
   branches:
     include:
       - "*"
+  # Require a file change so creating a branch at an existing commit skips CI.
+  paths:
+    include:
+      - "**"
 
 variables:
   - name: buildConfiguration

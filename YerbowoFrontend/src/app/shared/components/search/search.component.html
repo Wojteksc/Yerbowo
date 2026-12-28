@@ -19,12 +19,25 @@
     </div>
   </div>
 
-  <div id="search-top">
-    <form class="subwrapper-search" role="search" (submit)="onSearch($event)">
+  <div id="search-top" #searchBox>
+    <form class="subwrapper-search" role="search" (ngSubmit)="onSearch()">
       <label class="visually-hidden" for="header-search-input">Szukaj produktów</label>
       <input
         id="header-search-input"
         type="search"
+        name="search"
+        [(ngModel)]="search"
+        (ngModelChange)="updateSuggestions($event)"
+        (focus)="updateSuggestions(search)"
+        (blur)="closeSuggestions()"
+        (keydown.escape)="closeSuggestions(); $event.preventDefault()"
+        (keydown.arrowdown)="moveSelection($event, 1, searchBox)"
+        (keydown.arrowup)="moveSelection($event, -1, searchBox)"
+        role="combobox"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="!!suggestions()?.length"
+        [attr.aria-controls]="suggestions()?.length ? 'search-suggestions' : null"
+        [attr.aria-activedescendant]="activeIndex >= 0 ? 'suggestion-' + activeIndex : null"
         class="form-control search-input"
         placeholder="Np. Amanda"
         autocomplete="off"
@@ -33,6 +46,24 @@
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       </button>
     </form>
+    @if (suggestionsFailed()) {
+      <div class="search-panel search-empty" role="status">Nie udało się pobrać podpowiedzi.</div>
+    } @else if (suggestions(); as products) {
+      @if (products.length) {
+        <div class="search-panel" id="search-suggestions" role="listbox" aria-label="Podpowiedzi produktów">
+          @for (product of products; track product.id; let i = $index) {
+            <button type="button" class="search-option" role="option" tabindex="-1"
+              [id]="'suggestion-' + i" [attr.aria-selected]="activeIndex === i"
+              (mousedown)="$event.preventDefault()" (click)="openProduct(product)">
+              <img src="assets/images/products/yerba/{{ product.image }}" alt="" width="44" height="44" />
+              <span>{{ product.name }}</span>
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="search-panel search-empty" role="status">Nie znaleziono produktów</div>
+      }
+    }
   </div>
 
   <div id="shopping-cart">

@@ -1,23 +1,10 @@
-import { Component } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { SocialAuthService } from '@abacritt/angularx-social-login';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
-import { NavComponent } from './shared/components/nav/nav.component';
-import { SearchComponent } from './shared/components/search/search.component';
-import { MenuComponent } from './shared/components/menu/menu.component';
-import { FooterComponent } from './shared/components/footer/footer.component';
-
-@Component({ selector: 'app-nav', template: '' })
-class NavStubComponent {}
-
-@Component({ selector: 'app-search', template: '' })
-class SearchStubComponent {}
-
-@Component({ selector: 'app-menu', template: '' })
-class MenuStubComponent {}
-
-@Component({ selector: 'app-footer', template: '' })
-class FooterStubComponent {}
+import { AuthService } from './auth/services/auth.service';
 
 describe('AppComponent', () => {
   let component: AppComponent;
@@ -26,13 +13,14 @@ describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideRouter([])]
-    })
-      .overrideComponent(AppComponent, {
-        remove: { imports: [NavComponent, SearchComponent, MenuComponent, FooterComponent] },
-        add: { imports: [NavStubComponent, SearchStubComponent, MenuStubComponent, FooterStubComponent] }
-      })
-      .compileComponents();
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { isLoggedIn: () => false } },
+        { provide: SocialAuthService, useValue: {} }
+      ]
+    }).compileComponents();
   });
 
   beforeEach(() => {
@@ -41,7 +29,8 @@ describe('AppComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create the app', () => {
+  it('should render the storefront with a search field in the header', () => {
     expect(component).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.site-header [role="combobox"]')).toBeTruthy();
   });
 });

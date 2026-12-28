@@ -1,7 +1,7 @@
 import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ProductCard } from 'src/app/products/models/productCard';
 import { ProductService } from 'src/app/products/services/product.service';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Pagination, PaginatedResult } from 'src/app/shared/models/pagination';
 import { AlertifyService } from 'src/app/core/services/alertify.service';
 
@@ -24,6 +24,7 @@ export class ProductListComponent implements OnInit {
   products: ProductCard[] = [];
   subcategory = '';
   category = '';
+  search = '';
   pagination: Pagination = { currentPage: 1, itemsPerPage: 10, totalItems: 0, totalPages: 0 };
 
   private readonly categoryLabels: Record<string, string> = {
@@ -60,6 +61,7 @@ export class ProductListComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private productService: ProductService,
     private alertify: AlertifyService
   ) {}
@@ -71,6 +73,7 @@ export class ProductListComponent implements OnInit {
     });
 
     this.route.data.subscribe(data => {
+      this.search = this.category ? '' : this.route.snapshot.queryParamMap.get('search')?.trim() || '';
       const paginatedResult: PaginatedResult<ProductCard[]> = data['products'];
       this.products = paginatedResult?.result || [];
       this.pagination = paginatedResult?.pagination || this.pagination;
@@ -98,6 +101,9 @@ export class ProductListComponent implements OnInit {
   }
 
   get pageTitle(): string {
+    if (this.search) {
+      return `Wyniki wyszukiwania dla „${this.search}”`;
+    }
     return (this.subcategoryLabel || this.categoryLabel).toUpperCase();
   }
 
@@ -107,6 +113,10 @@ export class ProductListComponent implements OnInit {
   }
 
   pageChanged(event: any): void {
+    if (this.search) {
+      this.router.navigate(['/sklep/szukaj'], { queryParams: { search: this.search, page: event.page } });
+      return;
+    }
     this.pagination.currentPage = event.page;
     this.loadProducts();
   }

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, convertToParamMap, Router, RouterStateSnapshot } from '@angular/router';
 import type { Mocked } from 'vitest';
 import { firstValueFrom, of, throwError, Observable } from 'rxjs';
 import { ProductCard } from '../models/productCard';
@@ -45,7 +45,7 @@ describe('productListResolver', () => {
     const result = await firstValueFrom(runResolver(route));
 
     expect(result).toBe(products);
-    expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'herbata', 'zielona');
+    expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'herbata', 'zielona', undefined);
   });
 
   it('should allow browsing a whole category without a subcategory', async () => {
@@ -55,7 +55,14 @@ describe('productListResolver', () => {
     const result = await firstValueFrom(runResolver(categoryRoute));
 
     expect(result).toBe(products);
-    expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'yerba-mate', undefined);
+    expect(productService.getProducts).toHaveBeenCalledWith(1, 20, 'yerba-mate', undefined, undefined);
+  });
+
+  it('should redirect a blank search without requesting the catalog', () => {
+    const blankRoute = { params: {}, queryParamMap: convertToParamMap({ search: ' ' }) } as ActivatedRouteSnapshot;
+    runResolver(blankRoute).subscribe();
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    expect(productService.getProducts).not.toHaveBeenCalled();
   });
 
   it('should show an error and navigate home when loading fails', async () => {

@@ -93,6 +93,24 @@ describe('ProductService', () => {
     });
   });
 
+  it('should map the API pagination header for the second page of search results', () => {
+    service.getProducts(2, 20, undefined, undefined, 'a').subscribe(res => {
+      expect(res.pagination).toEqual({ currentPage: 2, itemsPerPage: 20, totalItems: 21, totalPages: 2 });
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}products?pageNumber=2&pageSize=20&search=a`);
+    req.flush(dummyProductCards, {
+      headers: { Pagination: '{"CurrentPage":2,"ItemsPerPage":20,"TotalItems":21,"TotalPages":2}' }
+    });
+  });
+
+  it('should encode the search term without category filters', () => {
+    service.getProducts(2, 20, undefined, undefined, 'Amanda & mięta').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}products?pageNumber=2&pageSize=20&search=Amanda%20%26%20mi%C4%99ta`);
+    req.flush([]);
+  });
+
   it('should omit the subcategory param when browsing a whole category', () => {
     service.getProducts(1, 10, 'yerba-mate').subscribe();
 

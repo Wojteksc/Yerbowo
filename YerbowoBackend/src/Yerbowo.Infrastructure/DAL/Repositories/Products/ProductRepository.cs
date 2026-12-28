@@ -58,7 +58,9 @@ public class ProductRepository : DbEntityRepository<Product>, IProductRepository
         int pageNumber,
         int pageSize,
         string category,
-        string subcategory)
+        string subcategory,
+        string search,
+        CancellationToken cancellationToken)
     {
         IQueryable<Product> products = _entitiesNotRemoved
             .Include(x => x.Subcategory)
@@ -74,12 +76,17 @@ public class ProductRepository : DbEntityRepository<Product>, IProductRepository
             products = products.Where(x => x.Subcategory.Category.Slug == category);
         }
 
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            products = products.Where(x => x.Name.Contains(search) || x.Code.Contains(search));
+        }
+
         products = products
             .AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
             .ThenBy(x => x.Id);
 
-        return await PagedList<Product>.CreateAsync(products, pageNumber, pageSize);
+        return await PagedList<Product>.CreateAsync(products, pageNumber, pageSize, cancellationToken);
     }
 
     public async Task<IEnumerable<Product>> GetByIdsAsync(IEnumerable<Guid> ids)

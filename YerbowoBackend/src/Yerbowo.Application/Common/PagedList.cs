@@ -1,6 +1,5 @@
 ﻿namespace Yerbowo.Application.Common;
 
-[ExcludeFromCodeCoverage]
 public class PagedList<T> : List<T>
 {
 	public int PageNumber { get; init; }
@@ -22,10 +21,12 @@ public class PagedList<T> : List<T>
 		return new PagedList<T>(items, count, pageNumber, pageSize);
 	}
 
-	public static async Task<PagedList<T>> CreateAsync(IQueryable<T> source, int pageNumber, int pageSize)
+	public static async Task<PagedList<T>> CreateAsync(
+		IQueryable<T> source, int pageNumber, int pageSize, CancellationToken cancellationToken)
 	{
-		var count = await source.CountAsync();
-		var items = await source.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync();
+		var offset = checked((pageNumber - 1) * pageSize);
+		var count = await source.CountAsync(cancellationToken);
+		var items = await source.Skip(offset).Take(pageSize).ToListAsync(cancellationToken);
 
 		return new PagedList<T>(items, count, pageNumber, pageSize);
 	}
